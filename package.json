@@ -1,0 +1,39 @@
+{
+  "name": "apple-health-mcp",
+  "version": "0.1.0",
+  "description": "Sync Apple Health from your iPhone to a small server, and let any AI agent read it through MCP",
+  "scripts": {
+    "dev": "tsx watch src/dev.ts",
+    "start": "tsx src/dev.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/au-stin-reece/apple-health-mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/au-stin-reece/apple-health-mcp/issues"
+  },
+  "homepage": "https://github.com/au-stin-reece/apple-health-mcp#readme",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@neondatabase/serverless": "^1.2.1",
+    "hono": "^4.13.21",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.0",
+    "@hono/node-server": "^2.1.11",
+    "@types/node": "^26.6.6",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.1"
+  },
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  }
+}

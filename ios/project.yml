@@ -1,0 +1,75 @@
+# XcodeGen recipe for the HealthBridge iPhone app.
+# Turn it into an Xcode project with:   cd ios && xcodegen
+#
+# BEFORE YOU RUN IT, change these two values:
+#   1. DEVELOPMENT_TEAM: your Apple Team ID (developer.apple.com -> Account -> Membership details)
+#   2. PRODUCT_BUNDLE_IDENTIFIER: must be unique worldwide, e.g. com.yourname.healthbridge
+name: HealthBridge
+options:
+  deploymentTarget:
+    iOS: "17.0"
+settings:
+  base:
+    DEVELOPMENT_TEAM: "FB5U7545B4"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+targets:
+  HealthBridge:
+    type: application
+    platform: iOS
+    sources:
+      - HealthBridge
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.austinreece.healthbridge
+        TARGETED_DEVICE_FAMILY: "1"
+        # The app icon lives in HealthBridge/Assets.xcassets/AppIcon.appiconset (sources: design/app-icon).
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_STYLE: Automatic
+    info:
+      path: HealthBridge/Info.plist
+      properties:
+        CFBundleDisplayName: HealthBridge
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        # The message iOS shows when asking for Health access.
+        NSHealthShareUsageDescription: HealthBridge reads your health data and sends it to your own health-bridge server so your AI agent can track your goals.
+        NSHealthUpdateUsageDescription: HealthBridge saves your time in bed (from your phone's charger dock and alarm) to Apple Health. It doesn't write anything else.
+        # Sleep tracking: city-level location for each night, and motion history to guess nights with no record.
+        NSLocationWhenInUseUsageDescription: HealthBridge notes the city you slept in each night, so travel nights are labeled.
+        NSLocationAlwaysAndWhenInUseUsageDescription: HealthBridge notes the city you slept in at bedtime, while your phone is locked on its charger. Approximate location is enough.
+        NSLocationDefaultAccuracyReduced: true
+        NSMotionUsageDescription: HealthBridge looks at when your phone sat still overnight to guess nights with no record, for you to confirm.
+        # Background refresh, as a backup to HealthKit's own background wake-ups.
+        UIBackgroundModes: [fetch]
+        BGTaskSchedulerPermittedIdentifiers: [healthbridge.refresh]
+        # Lets the app talk to the test server on your Mac over Wi-Fi (http://192.168.x.x).
+        # Everywhere else, iOS still requires https.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        NSLocalNetworkUsageDescription: Only used to reach a test server running on your own computer.
+    entitlements:
+      path: HealthBridge/HealthBridge.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.background-delivery: true
+  HealthBridgeTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - HealthBridgeTests
+    dependencies:
+      - target: HealthBridge
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.austinreece.healthbridge.tests
+schemes:
+  HealthBridge:
+    build:
+      targets:
+        HealthBridge: all
+    test:
+      targets:
+        - HealthBridgeTests
