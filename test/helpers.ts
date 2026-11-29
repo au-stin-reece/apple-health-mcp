@@ -30,7 +30,7 @@ export async function setup(cfg: Config = config) {
       body: JSON.stringify(body),
     });
 
-  // A real MCP client (like Grok Bot) talking to the app, without a network.
+  // A real MCP client talking to the app, without a network.
   const client = new Client({ name: "test", version: "1" });
   await client.connect(
     new StreamableHTTPClientTransport(new URL("http://localhost/api/mcp"), {

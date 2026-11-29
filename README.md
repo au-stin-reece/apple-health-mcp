@@ -10,13 +10,12 @@ Sync **Apple Health** from your iPhone to a small server of your own, and let an
 │ (reads       │  health  │ (stores     (answers     │ tools │ summaries,  │
 │  HealthKit)  │  data    │  history)    questions)  │       │ goals       │
 └──────────────┘          └──────────────────────────┘       └─────────────┘
-   ios/ folder                   src/ folder               Grok Bot, Claude Code, ...
+   ios/ folder                   src/ folder               Grok Bot
 ```
 
 Apple Health data lives only on your iPhone, so an app on the phone has to send it out.
 This service is the mailbox it sends to. It stores the history and lets your agent look things up.
-It was built for [Grok Bot](https://docs.x.ai/grok-bot), but works with any MCP client that can send an
-`Authorization: Bearer` header.
+It is built to connect to [Grok Bot](https://docs.x.ai/grok-bot).
 
 ## How it works
 
