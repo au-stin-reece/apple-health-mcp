@@ -3,7 +3,7 @@
 Sync Apple Health from your iPhone to a server you own, and let your AI agent read it over MCP.
 Ask about your health data, track goals, and get daily and weekly summaries.
 
-You need three things: a Vercel account, a Mac with Xcode for the iPhone app, and Grok Bot.
+You need three things: a Vercel account, Grok Bot, and a Mac with Xcode. The iPhone app isn't on the App Store or TestFlight: you clone this repo and build the app in Xcode with your own Apple account.
 
 ## Deploy the server
 
@@ -21,7 +21,7 @@ You need three things: a Vercel account, a Mac with Xcode for the iPhone app, an
 
 3. Follow Vercel's steps:
    - Pick where to create your copy of the repo.
-   - Add the Neon Postgres database it offers. This sets `DATABASE_URL`. The server creates its tables on the first request.
+   - Add the Neon Postgres database it offers. This sets `DATABASE_URL`. The server creates its tables on the first request. Neon's setup turns on **Auth** by default. The server only uses the database, so you can turn Auth off.
    - Fill in the four settings: paste your two keys, set `USER_TIMEZONE` to your time zone (for example `Europe/London`), and set `UNITS` to `imperial` or `metric`. See [Settings](#settings).
    - Click **Deploy**.
 
@@ -30,6 +30,8 @@ You need three things: a Vercel account, a Mac with Xcode for the iPhone app, an
    ```json
    {"name":"health-bridge","status":"ok"}
    ```
+
+   If you see a Vercel login page instead, Vercel Authentication protects that address, and the iPhone app and your agent can't get past it either. The setting is under **Project → Settings → Deployment Protection**.
 
 5. Check your upload key works:
 
@@ -69,7 +71,7 @@ This step is optional. You need [Node.js](https://nodejs.org) 20.12 or later.
 
 ## Set up the iPhone app
 
-The HealthBridge app reads Apple Health and uploads it to your server. Build it with Xcode and install it on your iPhone: see [`ios/README.md`](ios/README.md).
+The HealthBridge app reads Apple Health and uploads it to your server. There's no App Store or TestFlight version. You build it yourself: clone this repo, open the app in Xcode, sign it with your own Apple account (a free one works), and install it on your iPhone over a cable. Step by step: [`ios/README.md`](ios/README.md).
 
 In the app:
 

@@ -3,6 +3,9 @@
 Reads your Apple Health data and sends it to your server. It syncs every time you open it,
 and in the background when Apple Health gets new data (a finished workout, a weigh-in, new steps).
 
+There's no App Store or TestFlight version. You build it from this repo in Xcode, sign it with your own Apple account,
+and install it on your own iPhone.
+
 | File | What it does |
 | --- | --- |
 | `HealthBridgeApp.swift` | App start-up; sets up background syncing |
