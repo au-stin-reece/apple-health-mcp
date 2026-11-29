@@ -64,7 +64,8 @@ cd ios && xcodegen && open HealthBridge.xcodeproj
 
 Run `xcodegen` again whenever `project.yml` or `Signing.xcconfig` changes or files are added. You don't need to for edits to existing `.swift` files.
 
-**6. Prepare your iPhone.** Plug it into the Mac with a cable and tap **Trust** on the phone.
+**6. Prepare your iPhone.** Make sure Xcode can see your iPhone. Xcode can install to a paired iPhone on the same network.
+If it doesn't see the phone, plug it into the Mac with a cable and tap **Trust** on the phone.
 Turn on **Settings → Privacy & Security → Developer Mode** (the phone restarts).
 
 **7. Run it.** In Xcode, sign in under **Xcode → Settings → Accounts** if asked. With a free Apple Account, select the
@@ -72,8 +73,8 @@ HealthBridge target → **Signing & Capabilities** and choose your Personal Team
 clears that choice, so choose it again afterwards. Pick your iPhone from the device menu at the top of the window,
 then press **▶** (Run). The app appears on your phone.
 
-With a free Apple Account, Apple lets the app run for 7 days. After that it won't open: plug the phone in and press
-**▶** again to rebuild and reinstall it.
+With a free Apple Account, Apple lets the app run for 7 days. After that it won't open: open the project in Xcode
+and press **▶** again to rebuild and reinstall it.
 
 ## Try it with a test server on your Mac
 
@@ -123,7 +124,7 @@ The test server forgets everything when you stop it. That's fine, because the ap
 | --- | --- |
 | `xcodegen`: "invalid config file path ... Signing.xcconfig" | You skipped step 4. Copy `Signing.xcconfig.example` to `Signing.xcconfig` in `ios/`, run `xcodegen` again |
 | Xcode: "Signing for HealthBridge requires a development team" | Free Apple Account: choose your Personal Team under Target → Signing & Capabilities (again after each `xcodegen`). Paid: check `DEVELOPMENT_TEAM` in `ios/Signing.xcconfig`, run `xcodegen` again |
-| The app stopped opening after about a week | Free Apple Account installs expire after 7 days. Plug in the phone and press **▶** in Xcode to reinstall |
+| The app stopped opening after about a week | Free Apple Account installs expire after 7 days. Open the project in Xcode and press **▶** to reinstall |
 | Xcode: "Failed to register bundle identifier" | Someone else has that ID. Change `PRODUCT_BUNDLE_IDENTIFIER` in `ios/Signing.xcconfig`, run `xcodegen` |
 | Xcode: HealthKit capability / provisioning error | Target → Signing & Capabilities: make sure HealthKit is listed with "Background Delivery" ticked |
 | "Can't reach the server" with the Mac server | Phone and Mac on the same Wi-Fi? Server running? macOS firewall may ask to allow `node`. Allow it |
