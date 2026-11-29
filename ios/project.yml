@@ -35,12 +35,6 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         # The message iOS shows when asking for Health access.
         NSHealthShareUsageDescription: HealthBridge reads your health data and sends it to your own health-bridge server so your AI agent can track your goals.
-        NSHealthUpdateUsageDescription: HealthBridge saves your time in bed (from your phone's charger dock and alarm) to Apple Health. It doesn't write anything else.
-        # Sleep tracking: city-level location for each night, and motion history to guess nights with no record.
-        NSLocationWhenInUseUsageDescription: HealthBridge notes the city you slept in each night, so travel nights are labeled.
-        NSLocationAlwaysAndWhenInUseUsageDescription: HealthBridge notes the city you slept in at bedtime, while your phone is locked on its charger. Approximate location is enough.
-        NSLocationDefaultAccuracyReduced: true
-        NSMotionUsageDescription: HealthBridge looks at when your phone sat still overnight to guess nights with no record, for you to confirm.
         # Background refresh, as a backup to HealthKit's own background wake-ups.
         UIBackgroundModes: [fetch]
         BGTaskSchedulerPermittedIdentifiers: [healthbridge.refresh]
@@ -54,22 +48,8 @@ targets:
       properties:
         com.apple.developer.healthkit: true
         com.apple.developer.healthkit.background-delivery: true
-  HealthBridgeTests:
-    type: bundle.unit-test
-    platform: iOS
-    sources:
-      - HealthBridgeTests
-    dependencies:
-      - target: HealthBridge
-    settings:
-      base:
-        GENERATE_INFOPLIST_FILE: YES
-        PRODUCT_BUNDLE_IDENTIFIER: com.austinreece.healthbridge.tests
 schemes:
   HealthBridge:
     build:
       targets:
         HealthBridge: all
-    test:
-      targets:
-        - HealthBridgeTests

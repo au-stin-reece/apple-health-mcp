@@ -22,8 +22,6 @@ export interface MetricDef {
   combine: Combine;
   display: Record<UnitSystem, { unit: string; factor: number }>;
   decimals: number;
-  // Worked out by the server itself (from sleep nights), not uploaded by the phone.
-  derived?: boolean;
 }
 
 const same = (unit: string, factor = 1) => ({ imperial: { unit, factor }, metric: { unit, factor } });
@@ -37,7 +35,6 @@ export const METRICS: MetricDef[] = [
   { key: "dietary_protein", label: "Protein eaten", storageUnit: "g", combine: "sum", display: same("g"), decimals: 0 },
   { key: "dietary_carbs", label: "Carbs eaten", storageUnit: "g", combine: "sum", display: same("g"), decimals: 0 },
   { key: "dietary_fat", label: "Fat eaten", storageUnit: "g", combine: "sum", display: same("g"), decimals: 0 },
-  { key: "time_in_bed", label: "Time in bed (phone on its dock overnight; not time asleep)", storageUnit: "min", combine: "avg", display: same("hours", 1 / 60), decimals: 2, derived: true },
   { key: "sleep", label: "Time asleep", storageUnit: "min", combine: "avg", display: same("hours", 1 / 60), decimals: 2 },
   { key: "sleep_deep", label: "Deep sleep", storageUnit: "min", combine: "avg", display: same("hours", 1 / 60), decimals: 2 },
   { key: "sleep_rem", label: "REM sleep", storageUnit: "min", combine: "avg", display: same("hours", 1 / 60), decimals: 2 },

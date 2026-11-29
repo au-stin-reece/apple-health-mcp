@@ -5,9 +5,6 @@
 //   GET  /            -> "I'm alive" check (no data)
 //   POST /api/ingest  -> the iPhone app uploads health data here   (needs INGEST_TOKEN)
 //   GET  /api/ingest  -> the iPhone app checks its key works        (needs INGEST_TOKEN)
-//   POST /api/sleep          -> the iPhone app uploads sleep nights     (needs INGEST_TOKEN)
-//   GET  /api/sleep/pending  -> nights Grok Bot corrected, to rewrite in Apple Health
-//   POST /api/sleep/applied  -> the iPhone app confirms it rewrote one
 //   POST /api/mcp     -> Grok Bot calls tools here                 (needs MCP_TOKEN)
 //
 // Each door has its own key, so a leaked Grok key can't upload fake data and a
@@ -22,9 +19,6 @@ import type { Config } from "./config.js";
 import type { Db } from "./db.js";
 import { ingest, ingestSchema } from "./ingest.js";
 import { createMcpServer } from "./mcp.js";
-import { isDate } from "./dates.js";
-import { markApplied, pendingForPhone, saveUploadedNights, sleepUploadSchema } from "./sleep.js";
-import { z } from "zod";
 
 export interface AppOptions {
   getDb: () => Promise<Db>;
@@ -104,27 +98,6 @@ export function createApp(opts: AppOptions): Hono {
       return c.json(await ingest(await opts.getDb(), parsed.data));
     },
   );
-
-  app.post("/api/sleep", ingestAuth, bodyLimit({ maxSize: 5 * 1024 * 1024, onError: (c) => c.json({ error: "Upload too large" }, 413) }), async (c) => {
-    const parsed = sleepUploadSchema.safeParse(await c.req.json().catch(() => undefined));
-    if (!parsed.success) return c.json({ error: "Invalid sleep upload", issues: parsed.error.issues.slice(0, 20) }, 400);
-    return c.json(await saveUploadedNights(await opts.getDb(), parsed.data));
-  });
-
-  app.get("/api/sleep/pending", ingestAuth, async (c) => {
-    const nights = await pendingForPhone(await opts.getDb());
-    return c.json({
-      nights: nights.map((n) => ({ night_date: n.night_date, revision: n.revision, status: n.status, time_zone: n.time_zone, segments: n.segments })),
-    });
-  });
-
-  const appliedSchema = z.object({ night_date: z.string().refine(isDate), revision: z.number().int().positive() });
-  app.post("/api/sleep/applied", ingestAuth, async (c) => {
-    const parsed = appliedSchema.safeParse(await c.req.json().catch(() => undefined));
-    if (!parsed.success) return c.json({ error: "Expected { night_date, revision }" }, 400);
-    await markApplied(await opts.getDb(), parsed.data.night_date, parsed.data.revision);
-    return c.json({ ok: true });
-  });
 
   const mcpAuth = requireToken(opts.mcpToken, "MCP_TOKEN");
 

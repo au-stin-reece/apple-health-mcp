@@ -5,9 +5,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { METRICS } from "../src/metrics.js";
 
-// Metrics the server works out itself (time_in_bed) aren't sent by the app.
-const METRIC_KEYS = METRICS.filter((m) => !m.derived).map((m) => m.key);
-import { sleepUploadSchema } from "../src/sleep.js";
+const METRIC_KEYS = METRICS.map((m) => m.key);
 import { workoutCategory } from "../src/store.js";
 
 const swift = (file: string) => readFileSync(new URL(`../ios/HealthBridge/${file}`, import.meta.url), "utf8");
@@ -40,13 +38,4 @@ describe("iPhone app <-> server contract", () => {
     );
   });
 
-  it("the app's sleep upload matches the server's sleep format", () => {
-    const source = swift("ServerClient.swift");
-    const struct = (name: string) =>
-      matches(source.split(`struct ${name}: Codable`)[1]!.split("}")[0]!, /let (\w+):/g).map((f) => f.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`));
-    const night = sleepUploadSchema.shape.nights.element.shape;
-    expect(struct("NightUpload").sort()).toEqual(Object.keys(night).sort());
-    expect(struct("SegmentUpload").sort()).toEqual(["end", "start"]);
-    expect(struct("EventUpload").sort()).toEqual(["at", "kind", "note"]);
-  });
 });

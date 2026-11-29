@@ -48,15 +48,6 @@ export const ingestSchema = z.object({
     .max(5_000)
     .default([]),
   deleted_workout_ids: z.array(z.string().min(1).max(100)).max(5_000).default([]),
-  // Clears these metrics for a date range before saving, so a day that no longer has a
-  // value doesn't keep an old one. Used once when sleep moved to "filed under the evening it started".
-  replace: z
-    .object({
-      metrics: z.array(z.string()).min(1).max(50),
-      start: z.string().refine(isDate, "must be YYYY-MM-DD"),
-      end: z.string().refine(isDate, "must be YYYY-MM-DD"),
-    })
-    .optional(),
 });
 
 export type IngestBody = z.infer<typeof ingestSchema>;
@@ -64,19 +55,10 @@ export type IngestBody = z.infer<typeof ingestSchema>;
 export async function ingest(db: Db, body: IngestBody) {
   // Unknown metric names are skipped (and reported back) rather than failing the
   // whole upload, so an older server keeps working with a newer phone app.
-  // Metrics the server works out itself (time_in_bed) can't be uploaded.
-  const accepts = (metric: string) => !!getMetric(metric) && !getMetric(metric)!.derived;
+  const accepts = (metric: string) => !!getMetric(metric);
   const known = body.daily.filter((r) => accepts(r.metric));
   const ignored = [...new Set(body.daily.filter((r) => !accepts(r.metric)).map((r) => r.metric))];
 
-  if (body.replace) {
-    // Never clear what the server works out itself (time_in_bed), only uploaded metrics.
-    const metrics = body.replace.metrics.filter((m) => getMetric(m) && !getMetric(m)!.derived);
-    await db.query(
-      `DELETE FROM daily_metrics WHERE date BETWEEN $1::date AND $2::date AND metric IN (SELECT value FROM jsonb_array_elements_text($3::jsonb))`,
-      [body.replace.start, body.replace.end, JSON.stringify(metrics)],
-    );
-  }
   await upsertDaily(db, known);
   await upsertWorkouts(db, body.workouts);
   await deleteWorkouts(db, body.deleted_workout_ids);

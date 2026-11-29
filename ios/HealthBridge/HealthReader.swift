@@ -16,8 +16,8 @@ final class HealthReader {
     // Shows Apple's permission sheet. Note: for privacy, iOS never tells apps
     // whether you allowed or denied reading. Denied data just looks empty.
     func requestAccess() async throws {
-        // Writing: only sleep (time in bed from the dock and alarm). Everything else is read-only.
-        try await store.requestAuthorization(toShare: [HealthMetrics.sleep], read: HealthMetrics.readTypes)
+        // Read-only: the app never writes to Apple Health.
+        try await store.requestAuthorization(toShare: [], read: HealthMetrics.readTypes)
         SyncState.askedForHealthAccess = true
     }
 
@@ -92,8 +92,6 @@ final class HealthReader {
     // noon on the day and noon the next day (Friday night -> Friday). If several apps or devices
     // recorded the same night (e.g. Apple Watch and a sleep app), we use the one
     // that recorded the most sleep instead of adding them together.
-
-    static let sleepMetricKeys = ["sleep", "sleep_awake", "sleep_deep", "sleep_rem", "sleep_core"]
 
     func sleep(start: Date, end: Date) async throws -> [DailyValue] {
         let twelveHours: TimeInterval = 12 * 3600
