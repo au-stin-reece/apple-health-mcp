@@ -170,8 +170,7 @@ final class HealthReader {
     }()
 
     private func upload(_ workout: HKWorkout) -> WorkoutUpload {
-        let distanceTypes: [HKQuantityTypeIdentifier] = [.distanceWalkingRunning, .distanceCycling, .distanceSwimming, .distanceWheelchair, .distanceDownhillSnowSports]
-        let distance = distanceTypes
+        let distance = HealthMetrics.workoutDistanceTypes
             .compactMap { workout.statistics(for: HKQuantityType($0))?.sumQuantity() }
             .first?
             .doubleValue(for: .meter())

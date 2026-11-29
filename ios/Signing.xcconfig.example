@@ -3,8 +3,8 @@
 // Signing.xcconfig is gitignored, so your details stay on your Mac.
 // Run `xcodegen` again after changing it.
 
-// Your Apple Team ID (developer.apple.com/account -> Membership details), 10 characters.
-// Leave empty to build for the Simulator only.
+// Paid Apple Developer Program: your Team ID (developer.apple.com/account -> Membership details), 10 characters.
+// Free Apple Account: leave empty and choose your Personal Team in Xcode (see ios/README.md).
 DEVELOPMENT_TEAM =
 
 // Must be unique worldwide, e.g. com.yourname.healthbridge

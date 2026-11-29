@@ -124,12 +124,6 @@ phone and for your agent. Run your own copy: don't send your health data to a se
 The MCP address is `https://<your-app>.vercel.app/api/mcp`, with the header `Authorization: Bearer <MCP_TOKEN>`.
 
 - **Grok Bot:** ask it in chat to add a remote MCP connector with that address. It collects the key in a secure field.
-- **Claude Code:**
-  ```bash
-  claude mcp add --transport http apple-health https://<your-app>.vercel.app/api/mcp --header "Authorization: Bearer <MCP_TOKEN>"
-  ```
-- **Anything else:** try it first with the [MCP Inspector](https://github.com/modelcontextprotocol/inspector)
-  (`npx @modelcontextprotocol/inspector`, transport "Streamable HTTP").
 
 Some clients save the tool list when you add the connector and don't fetch it again. If your agent doesn't see a
 new tool after an update, remove the connector and add it at a new address (e.g. `.../api/mcp?v=2`; the server
