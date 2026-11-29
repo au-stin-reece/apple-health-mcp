@@ -10,6 +10,14 @@ import { loadConfig } from "./config.js";
 import { type Db, migrate, neonDb } from "./db.js";
 import { seed } from "./seed.js";
 
+// Read settings from .env in the current folder, if there is one (local runs only;
+// Vercel uses its own environment variables). Values already set in the shell win.
+try {
+  process.loadEnvFile();
+} catch (err) {
+  if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw err;
+}
+
 const config = loadConfig({ USER_TIMEZONE: "America/New_York", ...process.env });
 const ingestToken = process.env.INGEST_TOKEN || "dev-ingest-token-change-me";
 const mcpToken = process.env.MCP_TOKEN || "dev-mcp-token-change-me";

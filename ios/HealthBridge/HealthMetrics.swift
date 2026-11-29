@@ -40,12 +40,15 @@ enum HealthMetrics {
 
     static let sleep = HKCategoryType(.sleepAnalysis)
     static let heartRate = HKQuantityType(.heartRate) // needed for workout heart-rate stats
+    // Workout distance comes from whichever of these the workout recorded.
+    static let workoutDistanceTypes: [HKQuantityTypeIdentifier] = [.distanceWalkingRunning, .distanceCycling, .distanceSwimming, .distanceWheelchair, .distanceDownhillSnowSports]
 
     // Everything we ask permission to read.
     static var readTypes: Set<HKObjectType> {
         var types = Set<HKObjectType>(quantities.map(\.type))
         types.insert(sleep)
         types.insert(heartRate)
+        types.formUnion(workoutDistanceTypes.map { HKQuantityType($0) })
         types.insert(HKObjectType.workoutType())
         return types
     }
