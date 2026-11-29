@@ -26,79 +26,6 @@ struct IngestPayload: Codable {
     var daily: [DailyValue] = []
     var workouts: [WorkoutUpload] = []
     var deletedWorkoutIds: [String] = []
-    var replace: ReplaceRange? = nil
-}
-
-// Clears these metrics for the date range before saving (used once to re-file sleep).
-struct ReplaceRange: Codable {
-    let metrics: [String]
-    let start: String
-    let end: String
-}
-
-// ---- Sleep (POST /api/sleep, GET /api/sleep/pending, POST /api/sleep/applied) ----
-
-struct SegmentUpload: Codable, Equatable {
-    let start: String
-    let end: String
-}
-
-struct EventUpload: Codable, Equatable {
-    let at: String
-    let kind: String
-    let note: String?
-}
-
-struct GuessUpload: Codable, Equatable {
-    let bedtime: String
-    let wake: String
-}
-
-struct NightUpload: Codable, Equatable {
-    let nightDate: String
-    let status: String // logged, guessed, missing
-    let timeZone: String
-    let bedtime: String?
-    let wake: String?
-    let endedBy: String?
-    let segments: [SegmentUpload]
-    let events: [EventUpload]
-    let pickupsCount: Int
-    let pickupsMinutes: Double
-    let city: String?
-    let latitude: Double?
-    let longitude: Double?
-    let guess: GuessUpload?
-}
-
-struct SleepUploadPayload: Codable {
-    let nights: [NightUpload]
-}
-
-struct SleepUploadResult: Codable {
-    let ok: Bool
-    let nightsSaved: Int
-}
-
-struct PendingNight: Codable {
-    let nightDate: String
-    let revision: Int
-    let status: String
-    let timeZone: String
-    let segments: [SegmentUpload]
-}
-
-struct PendingNights: Codable {
-    let nights: [PendingNight]
-}
-
-struct AppliedNight: Codable {
-    let nightDate: String
-    let revision: Int
-}
-
-struct OkResult: Codable {
-    let ok: Bool
 }
 
 struct IngestResult: Codable {
@@ -153,8 +80,8 @@ struct ServerClient {
         return d
     }()
 
-    private func request(method: String, path: String = "api/ingest", body: Data? = nil) -> URLRequest {
-        var req = URLRequest(url: baseURL.appending(path: path))
+    private func request(method: String, body: Data? = nil) -> URLRequest {
+        var req = URLRequest(url: baseURL.appending(path: "api/ingest"))
         req.httpMethod = method
         req.timeoutInterval = 30
         req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
@@ -179,18 +106,5 @@ struct ServerClient {
 
     func upload(_ payload: IngestPayload) async throws -> IngestResult {
         try await send(request(method: "POST", body: try Self.encoder.encode(payload)))
-    }
-
-    func uploadSleep(_ nights: [NightUpload]) async throws -> SleepUploadResult {
-        try await send(request(method: "POST", path: "api/sleep", body: try Self.encoder.encode(SleepUploadPayload(nights: nights))))
-    }
-
-    func pendingSleep() async throws -> [PendingNight] {
-        let result: PendingNights = try await send(request(method: "GET", path: "api/sleep/pending"))
-        return result.nights
-    }
-
-    func sleepApplied(nightDate: String, revision: Int) async throws {
-        let _: OkResult = try await send(request(method: "POST", path: "api/sleep/applied", body: try Self.encoder.encode(AppliedNight(nightDate: nightDate, revision: revision))))
     }
 }

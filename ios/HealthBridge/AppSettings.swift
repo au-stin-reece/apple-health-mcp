@@ -65,13 +65,6 @@ enum SyncState {
         set { defaults.set(newValue, forKey: "lastError") }
     }
 
-    // Sleep used to be filed under the day you woke up; now it's the evening it started.
-    // This is set once all sleep history has been re-sent the new way.
-    static var sleepRefiled: Bool {
-        get { defaults.bool(forKey: "sleepRefiledToEvening") }
-        set { defaults.set(newValue, forKey: "sleepRefiledToEvening") }
-    }
-
     static var askedForHealthAccess: Bool {
         get { defaults.bool(forKey: "askedForHealthAccess") }
         set { defaults.set(newValue, forKey: "askedForHealthAccess") }

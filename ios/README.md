@@ -95,7 +95,7 @@ The test server forgets everything when you stop it. That's fine, because the ap
 - **Daily totals** (steps, calories, weight, sleep...) are re-sent for the last 7 days each time, because Apple Watch data can arrive late.
   The server overwrites old numbers with new ones, so nothing is double-counted.
 - **Workouts** use a bookmark, so only new or deleted workouts are sent.
-- **Sleep** counts towards the day you wake up. If two apps tracked the same night, the one with more sleep wins.
+- **Sleep** is filed under the evening the night started (Friday night to Saturday morning is Friday). If two apps tracked the same night, the one with more sleep wins.
 - **Background syncing** is decided by iOS. It's usually within an hour of new data, but it may pause in Low Power Mode
   or if you swipe the app away. Health data is locked while your phone is locked, so a sync can wait until you unlock.
 

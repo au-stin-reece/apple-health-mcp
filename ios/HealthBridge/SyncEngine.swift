@@ -62,19 +62,6 @@ actor SyncEngine {
         let calendar = health.calendar
         let today = calendar.startOfDay(for: Date())
 
-        // 0. Once: re-send all sleep history filed under the evening each night started,
-        //    clearing the old "day you woke up" values on the server.
-        if !SyncState.sleepRefiled {
-            let first = calendar.date(byAdding: .day, value: -(Self.backfillDays - 1), to: today)!
-            let end = calendar.date(byAdding: .day, value: 1, to: today)!
-            let values = try await health.sleep(start: first, end: end)
-            _ = try await client.upload(IngestPayload(
-                daily: values,
-                replace: ReplaceRange(metrics: HealthReader.sleepMetricKeys, start: health.dayString(first), end: health.dayString(today))
-            ))
-            SyncState.sleepRefiled = true
-        }
-
         // 1. Daily values, oldest batch first, remembering progress after each
         //    batch so a sync cut short in the background can pick up where it stopped.
         let resendFrom = calendar.date(byAdding: .day, value: -(Self.resendDays - 1), to: today)!
@@ -109,9 +96,6 @@ actor SyncEngine {
             SyncState.workoutAnchor = HealthReader.archive(changes.anchor)
             if !changes.reachedLimit { break }
         }
-
-        // 3. Sleep from the dock and alarm: upload nights, report missing ones, apply Grok Bot's corrections.
-        await SleepTracker.shared.sync(client: client)
         return summary
     }
 

@@ -41,7 +41,7 @@ describe("MCP tools with 90 days of fake data", () => {
   it("lists the tools Grok Bot can use", async () => {
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual(
-      ["archive_goal", "correct_sleep_night", "get_day", "get_goal_progress", "get_metric_trend", "get_overview", "get_period_summary", "get_sleep_nights", "list_workouts", "set_goal"].sort(),
+      ["archive_goal", "get_day", "get_goal_progress", "get_metric_trend", "get_overview", "get_period_summary", "list_workouts", "set_goal"].sort(),
     );
   });
 
@@ -65,12 +65,12 @@ describe("MCP tools with 90 days of fake data", () => {
     // A wrong name still gets refused, with the valid names to pick from.
     const bad = await call("get_metric_trend", { metric: "nap_time" });
     expect(bad.error).toMatch(/Unknown metric "nap_time"/);
-    expect(bad.error).toMatch(/time_in_bed/);
+    expect(bad.error).toMatch(/sleep_deep/);
     expect((await call("list_workouts", { category: "yoga" })).error).toMatch(/Unknown workout category "yoga"/);
     expect((await call("set_goal", { metric: "nap_time", period: "day", direction: "at_least", target: 1 })).error).toMatch(/Unknown metric/);
 
     // And the right ones work.
-    expect((await call("get_metric_trend", { metric: "time_in_bed", days: 7 })).metric).toBe("time_in_bed");
+    expect((await call("get_metric_trend", { metric: "sleep_deep", days: 7 })).metric).toBe("sleep_deep");
     expect((await call("list_workouts", { category: "run" })).workouts.length).toBeGreaterThan(0);
   });
 

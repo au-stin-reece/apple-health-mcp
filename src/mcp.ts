@@ -13,7 +13,6 @@ import { GoalError, archiveGoal, getGoal, goalInput, goalProgress, listGoals, sa
 import { METRICS, METRIC_KEYS, displayUnit, nameFrom, toDisplay } from "./metrics.js";
 import { WORKOUT_CATEGORIES, getDaily, getWorkouts, syncStatus } from "./store.js";
 import { compareSummaries, formatWorkout, metricTrend, periodSummary, summarizeWorkouts } from "./summary.js";
-import { SleepError, correctNight, formatNight, getNight, getNights, nightsNeedingFollowUp } from "./sleep.js";
 
 // What Grok Bot reads when it connects. This server is a data source, not an
 // advisor: it describes what the data means and leaves interpretation to the agent.
@@ -22,8 +21,7 @@ Call get_overview first in a conversation: it gives today's date in the user's t
 Dates are YYYY-MM-DD in the user's time zone. Numbers are already in the user's preferred units.
 Today's daily totals are partial until the day ends. sync.last_sync_at is when the iPhone last sent data; anything after it is missing.
 Values come from consumer devices and apps, not clinical measurements.
-Sleep: time_in_bed comes from the phone's dock and alarm (from putting the phone on its charger at night to taking it off or stopping the alarm). It is time in bed, not time asleep. The sleep, sleep_deep, sleep_rem, sleep_core and sleep_awake metrics are time asleep from a wearable, and are empty without one. Each night is filed under the date of the evening it started: Friday night to Saturday morning is Friday. get_sleep_nights has bedtimes, wake times, awake gaps, night-time phone pickups, time zone and city for each night.
-If get_overview lists sleep.follow_up nights, the user has asked to be asked about them: confirm with them when they went to bed and got up (start from motion_guess when there is one), then save it with correct_sleep_night.
+Sleep: the sleep, sleep_deep, sleep_rem, sleep_core and sleep_awake metrics are time asleep from a wearable (read from Apple Health), and are empty without one. Each night is filed under the date of the evening it started: Friday night to Saturday morning is Friday.
 If get_overview shows no goals, the user hasn't saved any yet: ask whether they're tracking anything (for example a target weight, daily steps or weekly runs), and save each one with set_goal once they've confirmed the details.`;
 
 // Which version of the server is running: the Git commit Vercel built it from
@@ -62,15 +60,6 @@ export function createMcpServer(db: Db, cfg: Config, clock: () => Date = () => n
     return server.registerTool(name, config, cb);
   };
 
-  // Last night (filed under yesterday, or tonight once it exists) plus nights to ask about.
-  const sleepOverview = async () => {
-    const recent = (await getNights(db, addDays(now(), -1), now())).filter((n) => n.status === "logged");
-    return {
-      last_night: recent.length ? formatNight(recent[recent.length - 1]!) : null,
-      follow_up: await nightsNeedingFollowUp(db, now()),
-    };
-  };
-
   registerTool(
     "get_overview",
     {
@@ -89,7 +78,6 @@ export function createMcpServer(db: Db, cfg: Config, clock: () => Date = () => n
         metrics: METRICS.map((m) => ({ metric: m.key, label: m.label, unit: displayUnit(m, cfg.units) })),
         workout_categories: WORKOUT_CATEGORIES,
         goals: goals.map((g) => ({ id: g.id, name: g.name, period: g.period })),
-        sleep: await sleepOverview(),
         server: {
           version: SERVER_VERSION,
           tools: toolNames,
@@ -99,10 +87,6 @@ export function createMcpServer(db: Db, cfg: Config, clock: () => Date = () => n
         ...(goals.length === 0
           ? { goals_hint: "No goals saved yet. Ask the user whether they are tracking any, and save them with set_goal after they confirm." }
           : {}),
-        // The user asked to be followed up with about nights that have no confirmed record.
-        ...(await nightsNeedingFollowUp(db, now())).length
-          ? { sleep_hint: "Some recent nights have no confirmed sleep record (see sleep.follow_up). Ask the user when they went to bed and got up, then save it with correct_sleep_night." }
-          : {},
       });
     },
   );
@@ -111,12 +95,12 @@ export function createMcpServer(db: Db, cfg: Config, clock: () => Date = () => n
     "get_day",
     {
       title: "One day",
-      description: "Everything for a single day: every metric (steps, calories in/out, sleep, heart, weight...), workouts, daily goals, and the night of sleep that started that evening.",
+      description: "Everything for a single day: every metric (steps, calories in/out, sleep, heart, weight...), workouts and daily goals.",
       inputSchema: { date: dateArg.optional().describe("YYYY-MM-DD. Defaults to today") },
     },
     async ({ date }) => {
       const day = date ?? now();
-      const [daily, workouts, goals, night] = await Promise.all([getDaily(db, day, day), getWorkouts(db, day, day, cfg.timezone), listGoals(db), getNight(db, day)]);
+      const [daily, workouts, goals] = await Promise.all([getDaily(db, day, day), getWorkouts(db, day, day, cfg.timezone), listGoals(db)]);
       const metrics: Record<string, { value: number; unit: string }> = {};
       for (const def of METRICS) {
         const v = daily.get(def.key)?.get(day);
@@ -135,8 +119,6 @@ export function createMcpServer(db: Db, cfg: Config, clock: () => Date = () => n
         metrics,
         workouts: workouts.map((w) => formatWorkout(w, cfg)),
         daily_goals: dailyGoals,
-        // The night that started on this date's evening (so it ends the next morning).
-        sleep_night: night ? formatNight(night) : null,
       });
     },
   );
@@ -242,7 +224,7 @@ export function createMcpServer(db: Db, cfg: Config, clock: () => Date = () => n
       title: "Create or update a goal",
       description:
         "Create a goal, or update one by passing its id. Examples: steps at_least 10000 per day; workouts category=run at_least 3 per week; " +
-        "dietary_energy at_most 2300 per day; time_in_bed average at_least 7.5 hours per week; weight at_most 180 by a deadline. Confirm the details with the user before saving.",
+        "dietary_energy at_most 2300 per day; sleep average at_least 7.5 hours per week; weight at_most 180 by a deadline. Confirm the details with the user before saving.",
       inputSchema: goalInput.shape,
     },
     async (input) => {
@@ -253,53 +235,6 @@ export function createMcpServer(db: Db, cfg: Config, clock: () => Date = () => n
         return json({ saved: true, goal: await goalProgress(db, cfg, goal, now()) });
       } catch (e) {
         if (e instanceof GoalError) return fail(e.message);
-        throw e;
-      }
-    },
-  );
-
-  registerTool(
-    "get_sleep_nights",
-    {
-      title: "Sleep nights",
-      description:
-        "Night-by-night sleep from the phone's dock and alarm: bedtime and wake (local to where the user slept), time in bed, awake gaps, night-time phone pickups, what ended the night, time zone and city. " +
-        "Status is logged, guessed (no record, only a motion-based guess), missing (no record at all) or skipped (the user said there's no night to record). Nights are filed under the evening they started.",
-      inputSchema: {
-        start: dateArg.optional().describe("Defaults to 13 days before end"),
-        end: dateArg.optional().describe("Defaults to today"),
-        include_events: z.boolean().default(false).describe("Also list every raw dock, undock and alarm event"),
-      },
-    },
-    async ({ start, end, include_events }) => {
-      const e = end ?? now();
-      const s = start ?? addDays(e, -13);
-      if (s > e) return fail("start must be on or before end");
-      const nights = await getNights(db, s, e);
-      return json({ start: s, end: e, nights: nights.map((n) => formatNight(n, { includeEvents: include_events })) });
-    },
-  );
-
-  registerTool(
-    "correct_sleep_night",
-    {
-      title: "Correct a night of sleep",
-      description:
-        "Set the bedtime and wake time for a night, or mark that there's no night to record (not_slept). Times are wall-clock times where the user slept, like 2026-11-24T23:30. " +
-        "The night is filed under the evening it started. Corrections replace the phone's version and are written back to Apple Health on the phone's next sync. Confirm the details with the user before saving.",
-      inputSchema: {
-        night_date: dateArg.describe("The evening the night started"),
-        bedtime: z.string().optional().describe("Local time, like 2026-11-24T23:30"),
-        wake: z.string().optional().describe("Local time, like 2026-11-25T07:10"),
-        not_slept: z.boolean().optional().describe("True to record that there's no night here"),
-      },
-    },
-    async (input) => {
-      try {
-        const night = await correctNight(db, cfg, input, clock());
-        return json({ saved: true, night: formatNight(night) });
-      } catch (e) {
-        if (e instanceof SleepError) return fail(e.message);
         throw e;
       }
     },

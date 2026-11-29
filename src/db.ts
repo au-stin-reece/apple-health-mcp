@@ -60,30 +60,6 @@ CREATE TABLE IF NOT EXISTS goals (
   created_at   timestamptz NOT NULL DEFAULT now()
 );
 
--- One row per night of sleep tracked by the phone's dock/alarm actions, filed under
--- the evening it started. The server is the source of truth: agent corrections
--- bump "revision", and the phone rewrites Apple Health until phone_revision catches up.
-CREATE TABLE IF NOT EXISTS sleep_nights (
-  night_date      date        PRIMARY KEY,
-  status          text        NOT NULL,
-  source          text        NOT NULL,
-  time_zone       text        NOT NULL,
-  bedtime         timestamptz,
-  wake            timestamptz,
-  ended_by        text,
-  segments        jsonb       NOT NULL DEFAULT '[]',
-  events          jsonb       NOT NULL DEFAULT '[]',
-  pickups_count   int         NOT NULL DEFAULT 0,
-  pickups_minutes float8      NOT NULL DEFAULT 0,
-  city            text,
-  latitude        float8,
-  longitude       float8,
-  guess           jsonb,
-  revision        int         NOT NULL DEFAULT 1,
-  phone_revision  int,
-  updated_at      timestamptz NOT NULL DEFAULT now()
-);
-
 CREATE TABLE IF NOT EXISTS sync_log (
   id             serial      PRIMARY KEY,
   received_at    timestamptz NOT NULL DEFAULT now(),

@@ -40,31 +40,16 @@ this service's address and key, and it gains these tools:
 | `list_workouts` | Runs (with pace), lifting sessions, etc. |
 | `get_goal_progress` | On track / behind / met, hit rate, streaks, weight-goal projection |
 | `set_goal` / `archive_goal` | "Set a goal to run 3 times a week" |
-| `get_sleep_nights` | Bedtime, wake, time in bed, awake gaps, night-time pickups, time zone and city, night by night |
-| `correct_sleep_night` | "I actually went to bed at 11:30 last night" (the phone then fixes Apple Health) |
 
 ### Metrics
 
 Steps, walking + running distance, active calories, exercise minutes, calories eaten, protein, carbs, fat,
-sleep (total, deep, REM, core, awake; needs a wearable), time in bed (from the phone's dock and alarm), resting heart rate, HRV, VO2 max, weight, body fat %.
+sleep (total, deep, REM, core, awake; needs a wearable), resting heart rate, HRV, VO2 max, weight, body fat %.
 
 > **Calories eaten** only appear in Apple Health if you log food in an app that writes to Health
 > (MyFitnessPal, Lose It!, Cronometer, ...).
 >
 > **Weightlifting**: Apple Health records the workout's time, calories and heart rate, but not sets/reps/weights.
-
-## Sleep without a watch
-
-The iPhone app logs each night from the phone's charger dock and alarm, through three Shortcuts actions
-(Log Bedtime, Log Off Charger, Log Wake) that run while the phone is locked. Each night goes to Apple Health
-as In Bed blocks (Awake blocks for time up in the night) and to the server with its raw events and city.
-Nights are filed under the evening they started: Friday night to Saturday morning is Friday.
-Setup is in the app under **4. Sleep**. The rules are in `ios/HealthBridge/Sleep/SleepEngine.swift`.
-
-| Piece | File |
-| --- | --- |
-| Upload `POST /api/sleep`, corrections `GET /api/sleep/pending` + `POST /api/sleep/applied` (all need `INGEST_TOKEN`) | `src/sleep.ts`, `src/routes.ts` |
-| Nights table `sleep_nights`; the server keeps the daily `time_in_bed` metric in step with it | `src/db.ts`, `src/sleep.ts` |
 
 ## Try it on your computer
 

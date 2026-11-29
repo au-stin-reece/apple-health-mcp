@@ -170,18 +170,6 @@ struct ContentView: View {
                 }
 
                 Section {
-                    NavigationLink {
-                        SleepSetupView()
-                    } label: {
-                        Label("Sleep tracking", systemImage: "bed.double")
-                    }
-                } header: {
-                    Text("4. Sleep")
-                } footer: {
-                    Text("Logs bedtime and wake-up from your phone's charger dock and alarm, with no watch.")
-                }
-
-                Section {
                     Button("Re-send all history", role: .destructive) { confirmResend = true }
                         .disabled(model.isSyncing || !model.askedForHealthAccess)
                 } footer: {
