@@ -3,7 +3,7 @@
 Sync Apple Health from your iPhone to a server you own, and let your AI agent read it over MCP.
 Ask about your health data, track goals, and get daily and weekly summaries.
 
-You need three things: a Vercel account, a Mac with Xcode for the iPhone app, and Grok Bot.
+You need three things: a Vercel account, Grok Bot, and a Mac with Xcode. The iPhone app isn't on the App Store or TestFlight: you clone this repo and build the app in Xcode with your own Apple account.
 
 ## Deploy the server
 
@@ -20,16 +20,18 @@ You need three things: a Vercel account, a Mac with Xcode for the iPhone app, an
    [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fau-stin-reece%2Fapple-health-mcp&project-name=apple-health-mcp&repository-name=apple-health-mcp&env=INGEST_TOKEN%2CMCP_TOKEN%2CUSER_TIMEZONE%2CUNITS&envDefaults=%7B%22USER_TIMEZONE%22%3A%22America%2FNew_York%22%2C%22UNITS%22%3A%22imperial%22%7D&envDescription=Two%20different%20random%20keys%20of%2016%2B%20characters%20%28openssl%20rand%20-hex%2032%29%2C%20your%20time%20zone%2C%20and%20imperial%20or%20metric.&envLink=https%3A%2F%2Fgithub.com%2Fau-stin-reece%2Fapple-health-mcp%23settings&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22neon%22%2C%22productSlug%22%3A%22neon%22%2C%22protocol%22%3A%22storage%22%7D%5D)
 
 3. Follow Vercel's steps:
-   - Pick where to create your copy of the repo.
-   - Add the Neon Postgres database it offers. This sets `DATABASE_URL`. The server creates its tables on the first request.
-   - Fill in the four settings: paste your two keys, set `USER_TIMEZONE` to your time zone (for example `Europe/London`), and set `UNITS` to `imperial` or `metric`. See [Settings](#settings).
-   - Click **Deploy**.
+   - Pick where to create your copy of the repo. Vercel creates a new private GitHub repository named `apple-health-mcp`. If you already have a repository with that name, change the name on the form to one you don't use. The copy is a single initial commit. It doesn't copy this repo's git history, and it may leave out the CI workflow (`.github/workflows/ci.yml`).
+   - Add the Neon Postgres database it offers. The Free plan needs no credit card. This sets `DATABASE_URL`. The server creates its tables on the first request. Neon's setup turns on **Auth** by default. This server doesn't use Auth, and it worked with Auth left on.
+   - Fill in the four settings: paste your two keys, set `USER_TIMEZONE` to your time zone (for example `Europe/London`), and set `UNITS` to `imperial` or `metric`. The form starts with `America/New_York` and `imperial`. See [Settings](#settings).
+   - Click **Deploy**. Vercel may ask for the 6-digit code from your authenticator app before it starts the deployment.
 
 4. When the build finishes, Vercel shows your project with an address like `https://<your-app>.vercel.app`. Open it in a browser. You see:
 
    ```json
    {"name":"health-bridge","status":"ok"}
    ```
+
+   If that address shows a Vercel login page instead of this JSON, the iPhone app and your agent can't use it.
 
 5. Check your upload key works:
 
@@ -69,7 +71,7 @@ This step is optional. You need [Node.js](https://nodejs.org) 20.12 or later.
 
 ## Set up the iPhone app
 
-The HealthBridge app reads Apple Health and uploads it to your server. Build it with Xcode and install it on your iPhone: see [`ios/README.md`](ios/README.md).
+The HealthBridge app reads Apple Health and uploads it to your server. There's no App Store or TestFlight version. You build it yourself: clone this repo, open the app in Xcode, sign it with your own Apple account (a free one works), and install it on your iPhone from Xcode. Step by step: [`ios/README.md`](ios/README.md).
 
 In the app:
 
