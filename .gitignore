@@ -4,3 +4,4 @@ node_modules/
 .vercel/
 dist/
 .DS_Store
+ios/Signing.xcconfig

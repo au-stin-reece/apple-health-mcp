@@ -1,0 +1,11 @@
+// Your code-signing details. Copy this file, then fill in the copy:
+//   cd ios && cp Signing.xcconfig.example Signing.xcconfig
+// Signing.xcconfig is gitignored, so your details stay on your Mac.
+// Run `xcodegen` again after changing it.
+
+// Your Apple Team ID (developer.apple.com/account -> Membership details), 10 characters.
+// Leave empty to build for the Simulator only.
+DEVELOPMENT_TEAM =
+
+// Must be unique worldwide, e.g. com.yourname.healthbridge
+PRODUCT_BUNDLE_IDENTIFIER = com.example.healthbridge

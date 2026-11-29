@@ -16,6 +16,7 @@ and in the background when Apple Health gets new data (a finished workout, a wei
 | `WorkoutNames.swift` | Turns HealthKit workout types into names the server knows |
 | `Assets.xcassets` | The app icon (normal, dark and tinted). Its drawings are in `design/app-icon/` |
 | `project.yml` | Recipe that XcodeGen turns into an Xcode project |
+| `Signing.xcconfig.example` | Template for your Team ID and bundle ID. Copy it to `Signing.xcconfig` |
 
 ## One-time setup on your Mac
 
@@ -38,7 +39,13 @@ git clone https://github.com/au-stin-reece/apple-health-mcp.git
 cd apple-health-mcp
 ```
 
-**4. Put your details in `ios/project.yml`**:
+**4. Put your signing details in `ios/Signing.xcconfig`.** Copy the example (your copy is gitignored, so it stays on your Mac):
+
+```bash
+cp ios/Signing.xcconfig.example ios/Signing.xcconfig
+```
+
+Then open `ios/Signing.xcconfig` and fill in:
 - `DEVELOPMENT_TEAM`: your Team ID, from [developer.apple.com/account](https://developer.apple.com/account) → Membership details.
   It's 10 characters, like `AB12CD34EF`.
 - `PRODUCT_BUNDLE_IDENTIFIER`: a name unique to you, like `com.yourname.healthbridge`.
@@ -49,7 +56,7 @@ cd apple-health-mcp
 cd ios && xcodegen && open HealthBridge.xcodeproj
 ```
 
-Run `xcodegen` again whenever `project.yml` changes or files are added. You don't need to for edits to existing `.swift` files.
+Run `xcodegen` again whenever `project.yml` or `Signing.xcconfig` changes or files are added. You don't need to for edits to existing `.swift` files.
 
 **6. Prepare your iPhone.** Plug it into the Mac with a cable and tap **Trust** on the phone.
 Turn on **Settings → Privacy & Security → Developer Mode** (the phone restarts).
@@ -103,8 +110,9 @@ The test server forgets everything when you stop it. That's fine, because the ap
 
 | Problem | Fix |
 | --- | --- |
-| Xcode: "Signing for HealthBridge requires a development team" | Check `DEVELOPMENT_TEAM` in `project.yml`, run `xcodegen` again |
-| Xcode: "Failed to register bundle identifier" | Someone else has that ID. Change `PRODUCT_BUNDLE_IDENTIFIER`, run `xcodegen` |
+| `xcodegen`: "invalid config file path ... Signing.xcconfig" | You skipped step 4. Copy `Signing.xcconfig.example` to `Signing.xcconfig` in `ios/`, run `xcodegen` again |
+| Xcode: "Signing for HealthBridge requires a development team" | Check `DEVELOPMENT_TEAM` in `ios/Signing.xcconfig`, run `xcodegen` again |
+| Xcode: "Failed to register bundle identifier" | Someone else has that ID. Change `PRODUCT_BUNDLE_IDENTIFIER` in `ios/Signing.xcconfig`, run `xcodegen` |
 | Xcode: HealthKit capability / provisioning error | Target → Signing & Capabilities: make sure HealthKit is listed with "Background Delivery" ticked |
 | "Can't reach the server" with the Mac server | Phone and Mac on the same Wi-Fi? Server running? macOS firewall may ask to allow `node`. Allow it |
 | "The server rejected the upload key" | The key must match `INGEST_TOKEN` (or `dev-ingest-token-change-me` locally) |
