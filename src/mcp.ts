@@ -1,7 +1,7 @@
-// The MCP server: the set of "tools" Grok Bot can call.
+// The MCP server: the set of "tools" your agent can call.
 //
 // MCP (Model Context Protocol) is a standard plug shape for AI tools. Each tool
-// below has a name, a description (Grok reads this to decide when to use it),
+// below has a name, a description (the agent reads this to decide when to use it),
 // an input schema (what arguments it takes), and a function that runs.
 
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -14,7 +14,7 @@ import { METRICS, METRIC_KEYS, displayUnit, nameFrom, toDisplay } from "./metric
 import { WORKOUT_CATEGORIES, getDaily, getWorkouts, syncStatus } from "./store.js";
 import { compareSummaries, formatWorkout, metricTrend, periodSummary, summarizeWorkouts } from "./summary.js";
 
-// What Grok Bot reads when it connects. This server is a data source, not an
+// What the MCP client reads when it connects. This server is a data source, not an
 // advisor: it describes what the data means and leaves interpretation to the agent.
 const INSTRUCTIONS = `This server is a data source for the user's Apple Health data (synced from their iPhone) and the fitness goals they have saved. It returns numbers; it does not interpret them or give advice.
 Call get_overview first in a conversation: it gives today's date in the user's time zone, their units, how fresh the data is, and their saved goals.

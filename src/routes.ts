@@ -5,9 +5,9 @@
 //   GET  /            -> "I'm alive" check (no data)
 //   POST /api/ingest  -> the iPhone app uploads health data here   (needs INGEST_TOKEN)
 //   GET  /api/ingest  -> the iPhone app checks its key works        (needs INGEST_TOKEN)
-//   POST /api/mcp     -> Grok Bot calls tools here                 (needs MCP_TOKEN)
+//   POST /api/mcp     -> your agent calls tools here               (needs MCP_TOKEN)
 //
-// Each door has its own key, so a leaked Grok key can't upload fake data and a
+// Each door has its own key, so a leaked agent key can't upload fake data and a
 // leaked phone key can't read your data back out.
 
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
@@ -101,7 +101,7 @@ export function createApp(opts: AppOptions): Hono {
 
   const mcpAuth = requireToken(opts.mcpToken, "MCP_TOKEN");
 
-  // Clients like Grok Bot also open a GET stream to listen for messages the server
+  // MCP clients may also open a GET stream to listen for messages the server
   // starts on its own. A stateless server never sends any, so the MCP spec says to
   // answer 405. Passing GET on would hold the request open until Vercel's 5-minute timeout.
   app.on(["GET", "DELETE"], "/api/mcp", mcpAuth, (c) => {

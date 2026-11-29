@@ -28,7 +28,7 @@ export interface Workout extends WorkoutRow {
 }
 
 // ---- Workout categories ----
-// HealthKit has ~80 workout types. We group them into a few buckets so Grok
+// HealthKit has ~80 workout types. We group them into a few buckets so the agent
 // can ask for "all my runs" or "all my lifting".
 export const WORKOUT_CATEGORIES = ["run", "strength", "walk", "cycle", "swim", "hiit", "cardio", "mobility", "sport", "other"] as const;
 export type WorkoutCategory = (typeof WORKOUT_CATEGORIES)[number];

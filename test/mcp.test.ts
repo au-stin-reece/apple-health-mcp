@@ -38,7 +38,7 @@ describe("MCP tools with 90 days of fake data", () => {
     expect((await call("get_overview")).goals_hint).toBeUndefined(); // the seeded data has goals
   });
 
-  it("lists the tools Grok Bot can use", async () => {
+  it("lists the tools the agent can use", async () => {
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual(
       ["archive_goal", "get_day", "get_goal_progress", "get_metric_trend", "get_overview", "get_period_summary", "list_workouts", "set_goal"].sort(),

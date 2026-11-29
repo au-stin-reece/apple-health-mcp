@@ -1,7 +1,7 @@
 // The list of health measurements the service understands.
 //
 // Every metric is stored in ONE fixed "storage unit" (kg, km, minutes...), and
-// the iPhone app always sends that unit. When we show numbers to Grok we convert
+// the iPhone app always sends that unit. When we show numbers to the agent we convert
 // them to the user's preferred units (lb/miles or kg/km). Think of storage
 // units as the warehouse's internal labels, and display units as the price tag
 // the customer sees.
@@ -75,7 +75,7 @@ export function toDisplay(metric: MetricDef, value: number, units: UnitSystem): 
   return round(value * metric.display[units].factor, metric.decimals);
 }
 
-// display unit -> storage unit (used when Grok sets a goal like "180 lb")
+// display unit -> storage unit (used when the agent sets a goal like "180 lb")
 export function fromDisplay(metric: MetricDef, value: number, units: UnitSystem): number {
   return value / metric.display[units].factor;
 }

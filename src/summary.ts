@@ -1,4 +1,4 @@
-// Turning raw stored numbers into summaries Grok can reason about.
+// Turning raw stored numbers into summaries the agent can reason about.
 
 import type { Config } from "./config.js";
 import type { Db } from "./db.js";
