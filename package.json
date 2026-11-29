@@ -1,7 +1,7 @@
 {
   "name": "apple-health-mcp",
   "version": "0.1.0",
-  "description": "Sync Apple Health from your iPhone to a small server, and let any AI agent read it through MCP",
+  "description": "Sync Apple Health from your iPhone to a small server, and let Grok Bot read it through MCP",
   "scripts": {
     "dev": "tsx watch src/dev.ts",
     "start": "tsx src/dev.ts",
