@@ -42,6 +42,11 @@ enum SyncState {
         set { defaults.set(newValue, forKey: "workoutAnchor") }
     }
 
+    static var sleepAnchor: Data? {
+        get { defaults.data(forKey: "sleepAnchor") }
+        set { defaults.set(newValue, forKey: "sleepAnchor") }
+    }
+
     static var lastSuccess: Date? {
         get { defaults.object(forKey: "lastSuccess") as? Date }
         set { defaults.set(newValue, forKey: "lastSuccess") }
@@ -74,6 +79,7 @@ enum SyncState {
     static func reset() {
         dailyUploadedThrough = nil
         workoutAnchor = nil
+        sleepAnchor = nil
         lastSuccess = nil
         lastMessage = nil
         lastError = nil

@@ -7,6 +7,8 @@ import { METRICS } from "../src/metrics.js";
 
 const METRIC_KEYS = METRICS.map((m) => m.key);
 import { workoutCategory } from "../src/store.js";
+import { SLEEP_STAGES } from "../src/sleep.js";
+import { ingestSchema } from "../src/ingest.js";
 
 const swift = (file: string) => readFileSync(new URL(`../ios/HealthBridge/${file}`, import.meta.url), "utf8");
 const matches = (text: string, re: RegExp) => [...text.matchAll(re)].map((m) => m[1]!);
@@ -38,4 +40,17 @@ describe("iPhone app <-> server contract", () => {
     );
   });
 
+  it("the app sends every sleep stage the server knows, and only those", () => {
+    const fn = swift("HealthReader.swift").split("static func sleepStage")[1]!.split("\n    }\n")[0]!;
+    expect(matches(fn, /return "([a-z_]+)"/g).sort()).toEqual([...SLEEP_STAGES].sort());
+  });
+
+  it("the app's sleep upload matches the upload format", () => {
+    const snake = (f: string) => f.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
+    const client = swift("ServerClient.swift");
+    const sample = matches(client.split("struct SleepSampleUpload")[1]!.split("}")[0]!, /let (\w+):/g).map(snake);
+    expect(sample.sort()).toEqual(Object.keys(ingestSchema.shape.sleep_samples.unwrap().element.shape).sort());
+    const payload = matches(client.split("struct IngestPayload")[1]!.split("}")[0]!, /var (\w+):/g).map(snake);
+    expect(payload.sort()).toEqual(Object.keys(ingestSchema.shape).sort());
+  });
 });
