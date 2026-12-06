@@ -11,6 +11,7 @@ import type { Db } from "./db.js";
 import { addDays, isDate, periodBounds, previousPeriod, today, weekdayName } from "./dates.js";
 import { GoalError, archiveGoal, getGoal, goalInput, goalProgress, listGoals, saveGoal } from "./goals.js";
 import { METRICS, METRIC_KEYS, displayUnit, nameFrom, toDisplay } from "./metrics.js";
+import { formatNap, formatNight, getNights, nightMinutes } from "./sleep.js";
 import { WORKOUT_CATEGORIES, getDaily, getWorkouts, syncStatus } from "./store.js";
 import { compareSummaries, formatWorkout, metricTrend, periodSummary, summarizeWorkouts } from "./summary.js";
 
@@ -21,7 +22,8 @@ Call get_overview first in a conversation: it gives today's date in the user's t
 Dates are YYYY-MM-DD in the user's time zone. Numbers are already in the user's preferred units.
 Today's daily totals are partial until the day ends. sync.last_sync_at is when the iPhone last sent data; anything after it is missing.
 Values come from consumer devices and apps, not clinical measurements.
-Sleep: the sleep, sleep_deep, sleep_rem, sleep_core and sleep_awake metrics are time asleep from a wearable (read from Apple Health), and are empty without one. Each night is filed under the date of the evening it started: Friday night to Saturday morning is Friday.
+Sleep: get_sleep_nights has each night's bedtime, wake, time in bed and time asleep, from Apple Health's sleep records. Time in bed can come from Shortcuts that log In Bed when the phone goes on and off its charger, with no wearable; time asleep and stages need a watch or sleep app. Those nights are filed under the morning they ended: Friday night to Saturday morning is Saturday.
+The sleep, sleep_deep, sleep_rem, sleep_core and sleep_awake daily metrics are time asleep from a wearable only, and are filed under the evening the night started (Friday night is Friday).
 If get_overview shows no goals, the user hasn't saved any yet: ask whether they're tracking anything (for example a target weight, daily steps or weekly runs), and save each one with set_goal once they've confirmed the details.`;
 
 // Which version of the server is running: the Git commit Vercel built it from
@@ -195,6 +197,41 @@ export function createMcpServer(db: Db, cfg: Config, clock: () => Date = () => n
         totals: summarizeWorkouts(ws, cfg),
         workouts: ws.slice(-limit).reverse().map((w) => formatWorkout(w, cfg)),
         ...(ws.length > limit ? { truncated: `showing the ${limit} most recent of ${ws.length}` } : {}),
+      });
+    },
+  );
+
+  registerTool(
+    "get_sleep_nights",
+    {
+      title: "Sleep nights",
+      description:
+        "Night-by-night sleep from Apple Health: bedtime, wake, time in bed, time asleep and sleep stages, in the user's time zone. " +
+        "Each night is filed under the morning it ended. measured says which figure the night has: asleep (a watch or sleep app recorded stages) or in_bed (only In Bed was logged, e.g. by charger Shortcuts). " +
+        "Nights with a long gap in the middle list their sessions. Naps (starting 10 AM to 6 PM) are listed separately and not counted in nights. Missing dates had no record.",
+      inputSchema: {
+        start: dateArg.optional().describe("Defaults to 13 days before end"),
+        end: dateArg.optional().describe("Defaults to today"),
+      },
+    },
+    async ({ start, end }) => {
+      const e = end ?? now();
+      const s = start ?? addDays(e, -13);
+      if (s > e) return fail("start must be on or before end");
+      const { nights, naps } = await getNights(db, s, e, cfg.timezone);
+      const avg = (values: number[]) => (values.length ? Math.round((values.reduce((a, b) => a + b, 0) / values.length / 60) * 100) / 100 : null);
+      return json({
+        start: s,
+        end: e,
+        timezone: cfg.timezone,
+        nights_recorded: nights.length,
+        average: {
+          time_in_bed_hours: avg(nights.flatMap((n) => (n.in_bed_minutes === null ? [] : [n.in_bed_minutes]))),
+          time_asleep_hours: avg(nights.flatMap((n) => (n.asleep_minutes === null ? [] : [n.asleep_minutes]))),
+          best_available_hours: avg(nights.map((n) => nightMinutes(n).minutes)),
+        },
+        nights: nights.map((n) => formatNight(n, cfg.timezone)),
+        naps: naps.map((n) => formatNap(n, cfg.timezone)),
       });
     },
   );

@@ -91,7 +91,22 @@ export function fakeData(endDate: string, days = 90, timezoneOffsetHours = -5): 
     }
   });
 
-  return { daily, workouts, deleted_workout_ids: [] };
+  return { daily, workouts, deleted_workout_ids: [], sleep_samples: fakeSleep(start, endDate, timezoneOffsetHours), deleted_sleep_ids: [] };
+}
+
+// One In Bed sample a night, the way charger Shortcuts log it: bed around 10:40 PM,
+// about 7 hours, and a few nights with nothing logged. Its own random numbers, so
+// adding it didn't change the other fake data.
+function fakeSleep(start: string, end: string, timezoneOffsetHours: number): IngestBody["sleep_samples"] {
+  const rand = rng(7);
+  const noise = (spread: number) => (rand() + rand() + rand() - 1.5) * spread;
+  return eachDay(start, end).flatMap((morning) => {
+    const bedMinutes = 22 * 60 + 40 + noise(80); // minutes after midnight the evening before
+    const inBed = Math.min(9.5 * 60, Math.max(5 * 60, 7 * 60 + noise(110)));
+    if (rand() < 0.07) return []; // forgot, or the phone wasn't charged
+    const bed = new Date(Date.parse(`${addDays(morning, -1)}T00:00:00Z`) + (bedMinutes - timezoneOffsetHours * 60) * 60_000);
+    return [{ id: `fake-bed-${morning}`, stage: "in_bed" as const, start: bed.toISOString(), end: new Date(bed.getTime() + inBed * 60_000).toISOString(), source: "Shortcuts" }];
+  });
 }
 
 export async function seed(db: Db, cfg: Config, now: Date = new Date(), days = 90): Promise<void> {
