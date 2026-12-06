@@ -3,6 +3,7 @@
 // the same shape `getDaily` returns for one metric.
 
 import { addDays, eachDay, periodBounds } from "./dates.js";
+import { type Night, nightMinutes } from "./sleep.js";
 import type { Workout } from "./store.js";
 
 export type Series = Map<string, number>;
@@ -83,4 +84,29 @@ export function weeklyWorkouts(workouts: Workout[], today: string, weeks = 8): W
     };
     return { start, end, runs: tally("run"), strength: tally("strength") };
   });
+}
+
+// ---- Sleep ----
+
+export type SleepMeasure = "asleep" | "in_bed" | "mixed";
+
+export interface SleepWeeks extends WeekCompare {
+  measure: SleepMeasure | null; // what the averages are: time asleep, time in bed, or some of each
+}
+
+// Hours a night: time asleep when the night has sleep stages, else time in bed.
+export function nightlyHours(nights: Night[]): Series {
+  return new Map(nights.map((n) => [n.date, nightMinutes(n).minutes / 60]));
+}
+
+export function measureOf(nights: Night[]): SleepMeasure | null {
+  const kinds = new Set(nights.map((n) => nightMinutes(n).measure));
+  return kinds.size === 0 ? null : kinds.size > 1 ? "mixed" : [...kinds][0]!;
+}
+
+// This week's average hours a night (nights filed under the 7 days ending on `end`)
+// against the week before. A week needs 3 nights to count.
+export function sleepWeeks(nights: Night[], end: string): SleepWeeks {
+  const recent = nights.filter((n) => n.date > addDays(end, -14) && n.date <= end);
+  return { ...compareWeeks(nightlyHours(recent), end), measure: measureOf(recent) };
 }

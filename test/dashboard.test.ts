@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createApp } from "../src/routes.js";
 import { loadDashboardOptions } from "../src/dashboard-auth.js";
 import { seed } from "../src/seed.js";
+import { upsertSleepSamples } from "../src/sleep.js";
 import { upsertDaily } from "../src/store.js";
 import { INGEST_TOKEN, MCP_TOKEN, NOW, config, memoryDb } from "./helpers.js";
 
@@ -162,6 +163,30 @@ describe("dashboard page", () => {
     const text = await s.page();
     expect(text).toContain("Not enough weigh-ins yet");
     expect(text).toContain("<svg");
+    expect(text).not.toMatch(/NaN|Infinity|undefined/);
+  });
+
+  it("shows sleep: an empty state that says how to start, then time in bed from synced nights", async () => {
+    const s = await signedIn();
+    expect(await s.page()).toContain("No sleep yet");
+
+    await seed(s.db, config, NOW); // In Bed nights only, like charger Shortcuts
+    const text = await s.page("/dashboard?range=30d");
+    expect(text).toMatch(/<div class="label">Time in bed<\/div><div class="value">[67]\.\d<small> h/);
+    expect(text).toMatch(/\d+ of 30 nights logged/);
+    expect(text).toContain("not time asleep");
+    expect(text).not.toContain("Time asleep");
+  });
+
+  it("labels nights with sleep stages as time asleep, and copes with a single night", async () => {
+    const s = await signedIn();
+    await upsertSleepSamples(s.db, [
+      { id: "w1", stage: "asleep_core", start: "2026-11-25T04:00:00Z", end: "2026-11-25T11:00:00Z", source: "Watch" },
+    ]);
+    const text = await s.page();
+    expect(text).toContain("Time asleep");
+    expect(text).toContain("1 of 90 nights logged");
+    expect(text).toContain("Too few readings"); // one night isn't a weekly average
     expect(text).not.toMatch(/NaN|Infinity|undefined/);
   });
 

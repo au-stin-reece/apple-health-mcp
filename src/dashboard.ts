@@ -12,10 +12,11 @@ import type { Config } from "./config.js";
 import type { Db } from "./db.js";
 import { addDays, eachDay, periodBounds, today } from "./dates.js";
 import { type DashboardOptions, clientIp, endSession, hasSession, startSession, tryPasscode } from "./dashboard-auth.js";
-import { type Series, classifyPace, compareWeeks, rollingAverage, weeklyRatePct, weeklyWorkouts } from "./dashboard-stats.js";
+import { type Series, classifyPace, compareWeeks, measureOf, nightlyHours, rollingAverage, sleepWeeks, weeklyRatePct, windowAverage, weeklyWorkouts } from "./dashboard-stats.js";
 import { type ChartSeries, type DashboardModel, RANGES, type Range, dashboardPage, lockPage, notEnabledPage } from "./dashboard-view.js";
 import { ICON_180, ICON_512 } from "./dashboard-icons.js";
 import { displayUnit, getMetric, toDisplay } from "./metrics.js";
+import { getNights, nightMinutes } from "./sleep.js";
 import { getDaily, getWorkouts, syncStatus } from "./store.js";
 
 const WEEKS = 8;
@@ -26,9 +27,10 @@ export async function loadDashboard(db: Db, cfg: Config, opts: DashboardOptions,
   const start = range === "all" ? (status.first_day_with_data ?? end) : addDays(end, range === "30d" ? -29 : -89);
   // Two weeks back for the weekly comparison, plus 6 days before the chart for its first average.
   const from = addDays(start < addDays(end, -14) ? start : addDays(end, -14), -6);
-  const [daily, workouts] = await Promise.all([
+  const [daily, workouts, { nights }] = await Promise.all([
     getDaily(db, from, end, ["weight", "body_fat_percentage", "steps"]),
     getWorkouts(db, addDays(periodBounds("week", end).start, -7 * (WEEKS - 1)), end, cfg.timezone),
+    getNights(db, from, end, cfg.timezone),
   ]);
 
   const weightDef = getMetric("weight")!;
@@ -70,9 +72,26 @@ export async function loadDashboard(db: Db, cfg: Config, opts: DashboardOptions,
       thisWeek: stepWeeks.thisWeek === null ? null : Math.round(stepWeeks.thisWeek),
       lastWeek: stepWeeks.lastWeek === null ? null : Math.round(stepWeeks.lastWeek),
     },
+    sleep: (() => {
+      const shown = nights.filter((n) => n.date >= start);
+      const hours = nightlyHours(nights);
+      const week = sleepWeeks(nights, end);
+      return {
+        ...week,
+        chart: {
+          start,
+          end,
+          nights: shown.map((n) => ({ date: n.date, hours: nightMinutes(n).minutes / 60, measure: nightMinutes(n).measure })),
+          // Needs 3 nights in the 7 to draw, so one stray night doesn't make a trend.
+          average: eachDay(start, end).map((date) => ({ date, value: windowAverage(hours, addDays(date, -6), date, 3) })),
+          measure: measureOf(shown),
+        },
+      };
+    })(),
     weeks: weeklyWorkouts(workouts, end, WEEKS),
     target: opts.target,
-    hasAnyData: status.days_with_data > 0 || status.workouts_stored > 0,
+    hasAnyData: status.days_with_data > 0 || status.workouts_stored > 0 || status.sleep_samples_stored > 0,
+    hasAnySleep: status.sleep_samples_stored > 0,
   };
 }
 

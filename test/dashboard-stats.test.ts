@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { addDays } from "../src/dates.js";
-import { DEFAULT_TARGET, classifyPace, compareWeeks, rollingAverage, weeklyRatePct, weeklyWorkouts } from "../src/dashboard-stats.js";
+import { DEFAULT_TARGET, classifyPace, compareWeeks, rollingAverage, sleepWeeks, weeklyRatePct, weeklyWorkouts } from "../src/dashboard-stats.js";
+import type { Night } from "../src/sleep.js";
 import { workoutCategory, type Workout } from "../src/store.js";
 
 const series = (entries: [string, number][]) => new Map(entries);
@@ -115,5 +116,38 @@ describe("workouts per week", () => {
       { start: "2026-11-16", end: "2026-11-22", runs: { count: 1, minutes: 90 }, strength: { count: 0, minutes: 0 } },
       { start: "2026-11-23", end: "2026-11-29", runs: { count: 2, minutes: 75 }, strength: { count: 1, minutes: 60 } },
     ]);
+  });
+});
+
+describe("sleep tile: 7-night average against the week before", () => {
+  const night = (date: string, inBedHours: number | null, asleepHours: number | null = null): Night => ({
+    date,
+    bedtime: `${addDays(date, -1)}T04:00:00Z`,
+    wake: `${date}T11:00:00Z`,
+    in_bed_minutes: inBedHours === null ? null : inBedHours * 60,
+    asleep_minutes: asleepHours === null ? null : asleepHours * 60,
+    stages: null,
+    sessions: [],
+  });
+  const end = "2026-11-28";
+
+  it("averages time in bed when there's no stage data", () => {
+    const nights = [night("2026-11-28", 7), night("2026-11-26", 8), night("2026-11-23", 6), night("2026-11-20", 6.5), night("2026-11-18", 7), night("2026-11-16", 7.5)];
+    expect(sleepWeeks(nights, end)).toEqual({ thisWeek: 7, lastWeek: 7, measure: "in_bed" });
+  });
+
+  it("prefers time asleep when a night has stages, and says the average is mixed", () => {
+    const nights = [night("2026-11-28", 8, 7), night("2026-11-27", 8, 7), night("2026-11-26", 7.5)];
+    const s = sleepWeeks(nights, end);
+    expect(s.thisWeek).toBeCloseTo(7.1667, 3);
+    expect(s.measure).toBe("mixed");
+  });
+
+  it("leaves a week out when it has fewer than 3 nights (sparse data)", () => {
+    expect(sleepWeeks([night("2026-11-28", 7), night("2026-11-27", 7), night("2026-11-20", 7)], end)).toEqual({ thisWeek: null, lastWeek: null, measure: "in_bed" });
+  });
+
+  it("has nothing to say with no nights", () => {
+    expect(sleepWeeks([], end)).toEqual({ thisWeek: null, lastWeek: null, measure: null });
   });
 });

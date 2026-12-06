@@ -4,7 +4,7 @@
 import { html, raw } from "hono/html";
 import type { HtmlEscapedString } from "hono/utils/html";
 import { addDays, daysInclusive } from "./dates.js";
-import type { Pace, TargetBand, WeekOfWorkouts } from "./dashboard-stats.js";
+import type { Pace, SleepMeasure, TargetBand, WeekOfWorkouts } from "./dashboard-stats.js";
 
 type Html = HtmlEscapedString | Promise<HtmlEscapedString>;
 
@@ -18,6 +18,14 @@ export interface ChartSeries {
   average: { date: string; value: number | null }[]; // 7-day rolling average, one per day
 }
 
+export interface SleepChart {
+  start: string;
+  end: string;
+  nights: { date: string; hours: number; measure: "asleep" | "in_bed" }[];
+  average: { date: string; value: number | null }[]; // 7-night average, one per day
+  measure: SleepMeasure | null;
+}
+
 export interface DashboardModel {
   range: Range;
   units: { weight: string };
@@ -25,16 +33,22 @@ export interface DashboardModel {
   weight: { chart: ChartSeries; thisWeek: number | null; lastWeek: number | null; ratePct: number | null; pace: Pace };
   bodyFat: { chart: ChartSeries; thisWeek: number | null; lastWeek: number | null };
   steps: { thisWeek: number | null; lastWeek: number | null };
+  sleep: { thisWeek: number | null; lastWeek: number | null; measure: SleepMeasure | null; chart: SleepChart };
   weeks: WeekOfWorkouts[];
   target: TargetBand;
   hasAnyData: boolean;
+  hasAnySleep: boolean;
 }
 
 // ---- Formatting ----
 
 const fmt = (v: number, decimals: number) =>
   v.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
-const signed = (v: number, decimals: number) => `${v > 0 ? "+" : v < 0 ? "−" : "±"}${fmt(Math.abs(v), decimals)}`;
+// The sign follows the rounded number, so -0.02 shows as ±0.0, not −0.0.
+const signed = (v: number, decimals: number) => {
+  const r = Math.round(v * 10 ** decimals) / 10 ** decimals;
+  return `${r > 0 ? "+" : r < 0 ? "−" : "±"}${fmt(Math.abs(r), decimals)}`;
+};
 const shortDate = (date: string) =>
   new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 
@@ -44,10 +58,12 @@ const STYLE = raw(`<style>
 :root{color-scheme:light dark;
 --bg:#f2f4f3;--panel:#fff;--ink:#17211e;--muted:#5b6a65;--faint:#8a9893;--line:#dce2df;--grid:#e9eeeb;
 --weight:#2e6f95;--fat:#9a6a2f;--run:#2e6f95;--lift:#9a6a2f;
+--sleep:#8186c4;--asleep:#4b5099;
 --on:#2e7d55;--fast:#b5641a;--slow:#5a6f8c;--gain:#b0413e;--none:#5b6a65;--band:#d6eadf;--focus:#2e6f95}
 @media (prefers-color-scheme:dark){:root{
 --bg:#0f1513;--panel:#161e1b;--ink:#e6edea;--muted:#9aa9a3;--faint:#6d7c76;--line:#26312d;--grid:#1f2925;
 --weight:#7fb6d9;--fat:#d9a65f;--run:#7fb6d9;--lift:#d9a65f;
+--sleep:#7c81bd;--asleep:#b4b8f0;
 --on:#6cc496;--fast:#e39a55;--slow:#9fb1cc;--gain:#e57f7b;--none:#9aa9a3;--band:#1d3a2b;--focus:#7fb6d9}}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -75,7 +91,7 @@ h2{font-size:17px;font-weight:650;margin:0}
 .gauge .bandlabel{position:absolute;top:0;transform:translateX(-50%);color:var(--on);white-space:nowrap}
 .statgroup{align-self:start}
 .statgroup .caption{font-size:13px;color:var(--muted);margin:0 0 8px}
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .stat{background:var(--panel);padding:14px 14px 16px}
 .stat .label{font-size:13px;color:var(--muted)}
 .stat .value{font-size:26px;font-weight:650;letter-spacing:-.02em;margin-top:2px;white-space:nowrap}
@@ -113,6 +129,8 @@ h2{font-size:17px;font-weight:650;margin:0}
 .grid{grid-template-columns:1fr 1fr}
 .grid .wide{grid-column:1/-1}
 .plot,.empty{height:240px}}
+@media (min-width:560px){.stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (min-width:900px) and (max-width:1099px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:420px){.stat{padding:12px 10px 14px}.stat .value{font-size:22px}}
 /* Lock page */
 .lock{min-height:100svh;display:grid;place-items:center;padding:24px 16px}
@@ -253,7 +271,7 @@ function verdict(m: DashboardModel): Html {
     gaining: html`Up <span class="rate">${rate}%</span> of body weight a week. Your target is to lose ${band}.`,
     not_enough_data: m.hasAnyData
       ? html`Pace needs at least 3 weigh-ins in each of the last two weeks.`
-      : html`Sync from the HealthBridge app on your iPhone. Weight, body fat, steps and workouts show up here.`,
+      : html`Sync from the HealthBridge app on your iPhone. Weight, body fat, steps, workouts and sleep show up here.`,
   };
   const title = !m.hasAnyData ? "No data yet" : PACE_TITLE[pace];
   return html`<section class="verdict pace-${pace === "on_pace" ? "on" : pace}">
@@ -314,6 +332,66 @@ ${now && !none ? html`<p class="weeksum">This week so far: ${plural(now.runs.cou
 </section>`;
 }
 
+// ---- Sleep ----
+
+const SLEEP_LABEL: Record<SleepMeasure, string> = { asleep: "Time asleep", in_bed: "Time in bed", mixed: "Sleep a night" };
+
+// One bar a night (time asleep if the night has stages, else time in bed) and a 7-night average line.
+function sleep(m: DashboardModel, rangeLabel: string): Html {
+  const s = m.sleep.chart;
+  const days = daysInclusive(s.start, s.end);
+  const kinds = new Set(s.nights.map((n) => n.measure));
+  const legend = html`<div class="legend">
+${kinds.has("in_bed") ? html`<span><i class="key" style="background:var(--sleep)"></i>Time in bed</span>` : ""}
+${kinds.has("asleep") ? html`<span><i class="key" style="background:var(--asleep)"></i>Time asleep</span>` : ""}
+${s.nights.length ? html`<span><i class="key" style="background:var(--ink);height:3px;vertical-align:3px;opacity:.6"></i>7-night avg</span>` : ""}
+</div>`;
+  const head = html`<header><h2>Sleep <span class="muted" style="font-weight:400">(hours a night)</span></h2>${legend}</header>`;
+  if (s.nights.length === 0) {
+    const text = m.hasAnySleep
+      ? `No nights logged in the ${rangeLabel}.`
+      : "No sleep yet. Wear a watch to bed, or log In Bed with the Bed Start and Bed End Shortcuts in the README, then sync.";
+    return html`<section class="panel wide">${head}<div class="empty" style="height:150px"><p>${text}</p></div></section>`;
+  }
+
+  const top = Math.max(10, Math.ceil(Math.max(...s.nights.map((n) => n.hours)) / 2) * 2);
+  const ticks = Array.from({ length: top / 2 + 1 }, (_, i) => i * 2);
+  const yPct = (v: number) => ((top - v) / top) * 100;
+  const slot = W / days;
+  const xCenter = (date: string) => (daysInclusive(s.start, date) - 0.5) * slot;
+  const barW = Math.max(slot * 0.64, 0.8);
+  const bars = (measure: "asleep" | "in_bed") =>
+    s.nights
+      .filter((n) => n.measure === measure)
+      .map((n) => `M${(xCenter(n.date) - barW / 2).toFixed(2)} ${H}V${((yPct(n.hours) / 100) * H).toFixed(2)}h${barW.toFixed(2)}V${H}Z`)
+      .join("");
+  const line: string[] = [];
+  let current = "";
+  for (const a of s.average) {
+    if (a.value === null) {
+      if (current) line.push(current);
+      current = "";
+    } else current += `${current ? "L" : "M"}${xCenter(a.date).toFixed(1)} ${((yPct(a.value) / 100) * H).toFixed(2)}`;
+  }
+  if (current) line.push(current);
+  const xLabels = [...new Set([0, 1 / 3, 2 / 3, 1].map((f) => addDays(s.start, Math.round(f * (days - 1)))))];
+  const avg = m.sleep.thisWeek;
+
+  return html`<section class="panel wide">${head}
+<figure class="chart" role="img" aria-label="Sleep, ${rangeLabel}: ${s.nights.length} of ${days} nights logged${avg !== null ? `, latest 7-night average ${fmt(avg, 1)} hours` : ""}">
+<div class="yaxis" aria-hidden="true">${ticks.map((t) => html`<span style="top:${yPct(t).toFixed(2)}%">${t}</span>`)}</div>
+<div class="plot" aria-hidden="true"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+<path d="${ticks.map((t) => `M0 ${((yPct(t) / 100) * H).toFixed(2)}H${W}`).join("")}" stroke="var(--grid)" stroke-width="1" vector-effect="non-scaling-stroke" fill="none"/>
+<path d="${bars("in_bed")}" fill="var(--sleep)"/>
+<path d="${bars("asleep")}" fill="var(--asleep)"/>
+${line.map((d) => html`<path d="${d}" stroke="var(--ink)" stroke-opacity=".6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" fill="none"/>`)}
+</svg></div>
+<div class="xaxis" aria-hidden="true">${xLabels.map((d) => html`<span style="left:${((xCenter(d) / W) * 100).toFixed(2)}%">${shortDate(d)}</span>`)}</div>
+</figure>
+<p class="weeksum">${s.nights.length} of ${days} nights logged. Each night is filed under the morning you woke up.${kinds.has("in_bed") ? " Time in bed is what Apple Health has as In Bed, not time asleep." : ""}</p>
+</section>`;
+}
+
 // ---- Dashboard ----
 
 export function dashboardPage(m: DashboardModel): Html {
@@ -335,6 +413,7 @@ ${m.hasAnyData ? html`<section class="statgroup">
 ${stat("Weight", m.weight.thisWeek, ` ${m.units.weight}`, 1, m.weight.lastWeek, ` ${m.units.weight}`)}
 ${stat("Body fat", m.bodyFat.thisWeek, "%", 1, m.bodyFat.lastWeek, " pts")}
 ${stat("Steps a day", m.steps.thisWeek, "", 0, m.steps.lastWeek, "")}
+${stat(SLEEP_LABEL[m.sleep.measure ?? "in_bed"], m.sleep.thisWeek, " h", 1, m.sleep.lastWeek, " h")}
 </div>
 </section>` : ""}
 </div>
@@ -351,6 +430,7 @@ ${lineChart(m.weight.chart, "var(--weight)", 1, `Weight, ${rangeLabel}`, m.hasAn
 ${lineChart(m.bodyFat.chart, "var(--fat)", 1, `Body fat, ${rangeLabel}`, m.hasAnyData ? `No body fat readings in the ${rangeLabel}.` : "No body fat readings yet. A smart scale that saves to Apple Health adds them.")}
 </section>
 ${activity(m.weeks)}
+${sleep(m, rangeLabel)}
 </div>
 <p class="foot">7-day averages smooth out daily water swings. Pace compares your latest 7-day average with the one two weeks earlier.</p>
 </div>`,
