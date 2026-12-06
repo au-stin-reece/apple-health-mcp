@@ -67,6 +67,13 @@ CREATE TABLE IF NOT EXISTS sync_log (
   workout_count  int         NOT NULL,
   deleted_count  int         NOT NULL
 );
+
+-- Wrong dashboard passcodes, to slow down guessing (see dashboard-auth.ts).
+CREATE TABLE IF NOT EXISTS dashboard_login_failures (
+  ip         text        NOT NULL,
+  failed_at  timestamptz NOT NULL
+);
+CREATE INDEX IF NOT EXISTS dashboard_login_failures_at_idx ON dashboard_login_failures (failed_at);
 `;
 
 // Creates the tables if they don't exist yet. Safe to run many times.
