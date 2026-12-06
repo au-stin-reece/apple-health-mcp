@@ -43,6 +43,17 @@ CREATE TABLE IF NOT EXISTS workouts (
 );
 CREATE INDEX IF NOT EXISTS workouts_start_idx ON workouts (start_at);
 
+-- Apple Health Sleep Analysis samples, as the phone has them (see sleep.ts).
+CREATE TABLE IF NOT EXISTS sleep_samples (
+  id          text        PRIMARY KEY,
+  stage       text        NOT NULL,
+  start_at    timestamptz NOT NULL,
+  end_at      timestamptz NOT NULL,
+  source      text,
+  updated_at  timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS sleep_samples_end_idx ON sleep_samples (end_at);
+
 CREATE TABLE IF NOT EXISTS goals (
   id           serial      PRIMARY KEY,
   name         text        NOT NULL,
@@ -67,6 +78,13 @@ CREATE TABLE IF NOT EXISTS sync_log (
   workout_count  int         NOT NULL,
   deleted_count  int         NOT NULL
 );
+
+-- Wrong dashboard passcodes, to slow down guessing (see dashboard-auth.ts).
+CREATE TABLE IF NOT EXISTS dashboard_login_failures (
+  ip         text        NOT NULL,
+  failed_at  timestamptz NOT NULL
+);
+CREATE INDEX IF NOT EXISTS dashboard_login_failures_at_idx ON dashboard_login_failures (failed_at);
 `;
 
 // Creates the tables if they don't exist yet. Safe to run many times.

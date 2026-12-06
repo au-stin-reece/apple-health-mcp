@@ -6,6 +6,7 @@
 //   POST /api/ingest  -> the iPhone app uploads health data here   (needs INGEST_TOKEN)
 //   GET  /api/ingest  -> the iPhone app checks its key works        (needs INGEST_TOKEN)
 //   POST /api/mcp     -> your agent calls tools here               (needs MCP_TOKEN)
+//   GET  /dashboard   -> progress dashboard in a browser          (needs DASHBOARD_PASSCODE)
 //
 // Each door has its own key, so a leaked agent key can't upload fake data and a
 // leaked phone key can't read your data back out.
@@ -19,12 +20,15 @@ import type { Config } from "./config.js";
 import type { Db } from "./db.js";
 import { ingest, ingestSchema } from "./ingest.js";
 import { createMcpServer } from "./mcp.js";
+import { mountDashboard } from "./dashboard.js";
+import type { DashboardOptions } from "./dashboard-auth.js";
 
 export interface AppOptions {
   getDb: () => Promise<Db>;
   config: Config;
   ingestToken?: string;
   mcpToken?: string;
+  dashboard?: DashboardOptions;
   clock?: () => Date;
 }
 
@@ -117,6 +121,8 @@ export function createApp(opts: AppOptions): Hono {
     await server.connect(transport);
     return transport.handleRequest(c.req.raw);
   });
+
+  mountDashboard(app, opts);
 
   app.onError((err, c) => {
     if (err instanceof HTTPException) return err.getResponse(); // e.g. 401 wrong key

@@ -191,6 +191,7 @@ export async function syncStatus(db: Db) {
     `SELECT min(date)::text AS first, max(date)::text AS last, count(DISTINCT date)::int AS days FROM daily_metrics`,
   );
   const [w] = await db.query<{ n: number; last: unknown }>(`SELECT count(*)::int AS n, max(start_at) AS last FROM workouts`);
+  const [sl] = await db.query<{ n: number; last: unknown }>(`SELECT count(*)::int AS n, max(end_at) AS last FROM sleep_samples`);
   return {
     last_sync_at: last ? iso(last.received_at) : null,
     first_day_with_data: range?.first ?? null,
@@ -198,5 +199,7 @@ export async function syncStatus(db: Db) {
     days_with_data: range?.days ?? 0,
     workouts_stored: w?.n ?? 0,
     last_workout_at: w?.last ? iso(w.last) : null,
+    sleep_samples_stored: sl?.n ?? 0,
+    last_sleep_sample_end: sl?.last ? iso(sl.last) : null,
   };
 }

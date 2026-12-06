@@ -66,6 +66,11 @@ it("passes on a clean repo with example placeholders", () => {
   expect(run(repo().dir).status).toBe(0);
 });
 
+it("allows sleep code, which is a feature again", () => {
+  const { dir } = repo({ "src/a.ts": `registerTool("get_${j("sleep", "_nights")}");\n` });
+  expect(run(dir).status).toBe(0);
+});
+
 describe("fails on a planted violation", () => {
   const cases: [string, Record<string, string>][] = [
     ["login", { "src/a.ts": `// see /Users/${FAKE.login}/notes\n` }],
@@ -81,7 +86,6 @@ describe("fails on a planted violation", () => {
     ["env-file", { ".env": "PORT=3000\n" }],
     ["signing-file", { "ios/Signing.xcconfig": "DEVELOPMENT_TEAM =\n" }],
     ["signing-not-ignored", { ".gitignore": "node_modules/\n" }],
-    ["sleep-nights", { "src/a.ts": `db.query("select * from ${j("sleep", "_nights")}");\n` }],
     ["handoff", { "NOTES.md": `${j("HAND", "OFF")}: finish the iOS sync\n` }],
     ["handoff", { [j("Hand", "off.md")]: "notes\n" }],
     ["agent-notes", { ".claude/notes.md": "notes\n" }],

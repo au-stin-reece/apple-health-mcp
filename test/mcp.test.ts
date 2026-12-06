@@ -41,7 +41,7 @@ describe("MCP tools with 90 days of fake data", () => {
   it("lists the tools the agent can use", async () => {
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual(
-      ["archive_goal", "get_day", "get_goal_progress", "get_metric_trend", "get_overview", "get_period_summary", "list_workouts", "set_goal"].sort(),
+      ["archive_goal", "get_day", "get_goal_progress", "get_metric_trend", "get_overview", "get_period_summary", "get_sleep_nights", "list_workouts", "set_goal"].sort(),
     );
   });
 

@@ -71,3 +71,21 @@ export function previousPeriod(period: Period, date: string): { start: string; e
 export function weekdayName(date: string): string {
   return utc(date).toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" });
 }
+
+// The wall-clock reading of an instant in `timezone`, as "YYYY-MM-DDTHH:MM".
+export function localDateTime(instant: Date, timezone: string): string {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-CA", {
+      timeZone: timezone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    })
+      .formatToParts(instant)
+      .map((p) => [p.type, p.value]),
+  );
+  return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`;
+}

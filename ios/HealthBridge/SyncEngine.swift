@@ -8,6 +8,7 @@ import HealthKit
 //      and the server simply overwrites a day with the newer numbers).
 //      The very first sync backfills a year of history, in 60-day batches.
 //   2. Workouts: sends only workouts added or deleted since the last sync.
+//   3. Sleep samples (In Bed, stages): the same, added or deleted since the last sync.
 //
 // It's an `actor`, which means only one sync can run at a time. If a second
 // sync is asked for while one is running, it just waits for the running one.
@@ -16,9 +17,10 @@ struct SyncSummary {
     var daily = 0
     var workouts = 0
     var deleted = 0
+    var sleep = 0
 
     var text: String {
-        "Sent \(daily) daily values, \(workouts) workouts" + (deleted > 0 ? ", \(deleted) deletions" : "")
+        "Sent \(daily) daily values, \(workouts) workouts, \(sleep) sleep records" + (deleted > 0 ? ", \(deleted) deletions" : "")
     }
 }
 
@@ -94,6 +96,20 @@ actor SyncEngine {
             // Only move the bookmark after the server confirmed it saved the batch.
             anchor = changes.anchor
             SyncState.workoutAnchor = HealthReader.archive(changes.anchor)
+            if !changes.reachedLimit { break }
+        }
+
+        // 3. Sleep samples since the last bookmark, in batches.
+        var sleepAnchor = HealthReader.unarchive(SyncState.sleepAnchor)
+        while true {
+            let changes = try await health.sleepChanges(since: sleepAnchor, backfillDays: Self.backfillDays)
+            if !changes.added.isEmpty || !changes.deletedIDs.isEmpty {
+                let result = try await client.upload(IngestPayload(sleepSamples: changes.added, deletedSleepIds: changes.deletedIDs))
+                summary.sleep += result.sleepSaved ?? 0
+                summary.deleted += changes.deletedIDs.count
+            }
+            sleepAnchor = changes.anchor
+            SyncState.sleepAnchor = HealthReader.archive(changes.anchor)
             if !changes.reachedLimit { break }
         }
         return summary

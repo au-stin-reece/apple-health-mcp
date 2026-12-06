@@ -5,6 +5,7 @@
 import type { Hono } from "hono";
 import { createApp } from "./routes.js";
 import { loadConfig } from "./config.js";
+import { loadDashboardOptions } from "./dashboard-auth.js";
 import { type Db, migrate, neonDb } from "./db.js";
 
 let dbPromise: Promise<Db> | undefined;
@@ -29,6 +30,7 @@ const app: Hono = createApp({
   config: loadConfig(),
   ingestToken: process.env.INGEST_TOKEN,
   mcpToken: process.env.MCP_TOKEN,
+  dashboard: loadDashboardOptions(),
 });
 
 export default app;

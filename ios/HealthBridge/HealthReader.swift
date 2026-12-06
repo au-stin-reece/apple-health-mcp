@@ -140,6 +140,55 @@ final class HealthReader {
         return values
     }
 
+    // ---- Sleep samples ----
+    //
+    // Every Sleep Analysis sample as Apple Health has it (In Bed, asleep stages,
+    // awake), so the server can work out nights itself. In Bed is how sleep gets in
+    // without a watch: Shortcuts can log it when the phone goes on and off its charger.
+    // Same bookmark idea as workouts below; the first sync goes back a year.
+
+    struct SleepChanges {
+        let added: [SleepSampleUpload]
+        let deletedIDs: [String]
+        let anchor: HKQueryAnchor
+        let reachedLimit: Bool
+    }
+
+    func sleepChanges(since anchor: HKQueryAnchor?, backfillDays: Int, limit: Int = 2000) async throws -> SleepChanges {
+        let from = calendar.date(byAdding: .day, value: -backfillDays, to: Date())!
+        let predicate = HKQuery.predicateForSamples(withStart: from, end: nil)
+        let descriptor = HKAnchoredObjectQueryDescriptor(predicates: [.categorySample(type: HealthMetrics.sleep, predicate: predicate)], anchor: anchor, limit: limit)
+        let result = try await descriptor.result(for: store)
+        return SleepChanges(
+            added: result.addedSamples.compactMap { sample in
+                guard let stage = Self.sleepStage(sample.value) else { return nil }
+                return SleepSampleUpload(
+                    id: sample.uuid.uuidString,
+                    stage: stage,
+                    start: isoFormatter.string(from: sample.startDate),
+                    end: isoFormatter.string(from: sample.endDate),
+                    source: sample.sourceRevision.source.name
+                )
+            },
+            deletedIDs: result.deletedObjects.map(\.uuid.uuidString),
+            anchor: result.newAnchor,
+            reachedLimit: result.addedSamples.count + result.deletedObjects.count >= limit
+        )
+    }
+
+    // The server's name for each Sleep Analysis value. Unknown future values are skipped.
+    static func sleepStage(_ value: Int) -> String? {
+        switch HKCategoryValueSleepAnalysis(rawValue: value) {
+        case .inBed: return "in_bed"
+        case .asleepUnspecified: return "asleep_unspecified"
+        case .asleepCore: return "asleep_core"
+        case .asleepDeep: return "asleep_deep"
+        case .asleepREM: return "asleep_rem"
+        case .awake: return "awake"
+        default: return nil
+        }
+    }
+
     // ---- Workouts ----
     //
     // An "anchored" query is like a bookmark: give HealthKit the bookmark from

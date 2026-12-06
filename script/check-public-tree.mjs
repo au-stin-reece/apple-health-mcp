@@ -10,21 +10,22 @@
 //
 // No needle here is a personal value written out. Rules are structural
 // ("DEVELOPMENT_TEAM must be empty or an example"), so they catch the real
-// Team ID or app hostname without this file having to contain them. The
-// two literals (the old login, the old table name) are assembled at runtime so this file passes itself.
+// Team ID or app hostname without this file having to contain them. The one
+// literal (the old login) is assembled at runtime so this file passes itself.
+//
+// Sleep used to be banned here as a leftover of a removed feature. It is back on
+// purpose (Apple Health sleep samples, get_sleep_nights), so that rule is gone.
 
 import { execFileSync } from "node:child_process";
 import { posix } from "node:path";
 
 const LOGIN = ["austin", "reece"].join("");
-const OLD_TABLE = new RegExp(["sleep", "nights"].join("_"), "i");
 
 // Path rules: files that must not be committed at all.
 const AGENT_DIRS = new Set([".claude", ".cursor", ".codex", ".windsurf", ".aider", ".t3"]);
 const pathRules = [
   { rule: "agent-notes", why: "agent notes folder", test: (p) => p.split("/").some((s) => AGENT_DIRS.has(s)) },
   { rule: "handoff", why: "handoff notes file", test: (p) => /handoff/i.test(p) },
-  { rule: "sleep-nights", why: "removed sleep feature leftover", test: (p) => OLD_TABLE.test(p) },
   { rule: "env-file", why: "real .env file (only .env.example may be committed)", test: (p) => /^\.env(?!\.example$)/.test(posix.basename(p)) },
   { rule: "signing-file", why: "Signing.xcconfig is personal and must stay gitignored", test: (p) => posix.basename(p) === "Signing.xcconfig" },
   { rule: "vercel-dir", why: ".vercel/ holds project and team IDs", test: (p) => p.split("/").includes(".vercel") },
@@ -49,7 +50,6 @@ const lineRules = [
     why: "email address (only example.com or GitHub noreply addresses)",
     test: (l) => (l.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g) ?? []).some((e) => !allowedEmail(e)),
   },
-  { rule: "sleep-nights", why: "removed sleep feature leftover", test: (l) => OLD_TABLE.test(l) },
   { rule: "handoff", why: "handoff notes", test: (l) => /\bHANDOFF\b/.test(l) },
   {
     rule: "team-id",

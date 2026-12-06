@@ -26,6 +26,16 @@ struct IngestPayload: Codable {
     var daily: [DailyValue] = []
     var workouts: [WorkoutUpload] = []
     var deletedWorkoutIds: [String] = []
+    var sleepSamples: [SleepSampleUpload] = []
+    var deletedSleepIds: [String] = []
+}
+
+struct SleepSampleUpload: Codable {
+    let id: String
+    let stage: String   // in_bed, asleep_core, asleep_deep, asleep_rem, asleep_unspecified, awake
+    let start: String
+    let end: String
+    let source: String?
 }
 
 struct IngestResult: Codable {
@@ -33,6 +43,7 @@ struct IngestResult: Codable {
     let dailySaved: Int
     let workoutsSaved: Int
     let workoutsDeleted: Int
+    let sleepSaved: Int?   // missing from servers older than sleep sync
     let ignoredMetrics: [String]?
 }
 
