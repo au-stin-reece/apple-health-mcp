@@ -59,7 +59,9 @@ This step is optional. You need [Node.js](https://nodejs.org) 20.12 or later.
    npm run dev
    ```
 
-   It runs at `http://localhost:8787` with an in-memory database of fake data (90 days of someone who runs and lifts 3 times a week). Nothing is saved when you stop it with Ctrl+C. The keys are `dev-ingest-token-change-me` and `dev-mcp-token-change-me` unless you set your own in a `.env` file (copy `.env.example`).
+   It runs at `http://localhost:8787` with an in-memory database of fake data (120 days of someone who runs 3 times a week, lifts 2 or 3 times, and is slowly losing weight). Nothing is saved when you stop it with Ctrl+C. The keys are `dev-ingest-token-change-me` and `dev-mcp-token-change-me` unless you set your own in a `.env` file (copy `.env.example`).
+
+   To try the [dashboard](#progress-dashboard), add `DASHBOARD_PASSCODE=anything` to `.env` (or the command line) and open `http://localhost:8787/dashboard`.
 
    To start with an empty database, for example to test the iPhone app with your real data, run `FAKE_DATA=0 npm run dev`.
 
@@ -87,6 +89,25 @@ In [Grok Bot](https://docs.x.ai/grok-bot), ask in chat to add a remote MCP conne
 
 Some clients save the tool list when you add the connector and never fetch it again. If your agent doesn't see a new tool after an update, remove the connector and add it at a new address, such as `.../api/mcp?v=2`. The server ignores the query string. `get_overview` always lists the tools the server has now.
 
+## Progress dashboard
+
+A page at `/dashboard` for checking progress on your phone without asking an agent:
+
+- **Pace:** your weight trend as % of body weight per week, and whether that's too fast, on pace, slower than target, or gaining. It compares your latest 7-day average weight with the one two weeks earlier, so one salty dinner doesn't change the verdict. It needs 3 weigh-ins in each of those weeks.
+- **Weight and body fat:** daily readings and the 7-day average, for the last 30 days, 90 days, or all time.
+- **This week vs last:** 7-day averages of weight, body fat and steps.
+- **Workouts:** runs and strength sessions per week for the last 8 weeks, with minutes.
+
+It's off until you set a passcode:
+
+1. In Vercel, go to **Project → Settings → Environment Variables** and add `DASHBOARD_PASSCODE`. Use something long you can still type on a phone, like four random words. Then redeploy.
+2. Open `https://<your-app>.vercel.app/dashboard` and enter the passcode. You stay signed in on that browser for 30 days.
+3. On iPhone, in Safari, tap **Share → Add to Home Screen**. It opens full screen like an app.
+
+Changing `DASHBOARD_PASSCODE` signs out every browser. After 5 wrong passcodes from one network, or 20 in total, sign-in pauses for 15 minutes. The page doesn't run JavaScript and never contains your upload or MCP keys.
+
+The default target is losing 0.25–0.5% of body weight a week, a common pace for losing fat while keeping muscle. Change it with `DASHBOARD_TARGET_RATE_MIN` and `DASHBOARD_TARGET_RATE_MAX`.
+
 ## How it works
 
 ```
@@ -108,6 +129,7 @@ Apple Health data lives only on your iPhone, so an app on the phone sends it out
 | Database | Daily numbers, workouts, goals in Postgres (Neon) | `src/db.ts`, `src/store.ts` |
 | Goals | Daily, weekly and monthly targets, and deadline targets like a goal weight | `src/goals.ts` |
 | Summaries | Totals, averages, comparisons, trends | `src/summary.ts` |
+| Dashboard `GET /dashboard` | Passcode-locked progress page. Needs `DASHBOARD_PASSCODE`. | `src/dashboard*.ts` |
 
 Vercel serves `src/index.ts` as a Hono app with no extra config.
 
@@ -142,6 +164,9 @@ The deploy button asks for these. To change one later, go to **Project → Setti
 | `MCP_TOKEN` | A different key your agent sends. 16 or more characters. |
 | `USER_TIMEZONE` | Time zone name such as `America/New_York`. Decides what "today" and "this week" mean. |
 | `UNITS` | `imperial` (lb, mi) or `metric` (kg, km) |
+| `DASHBOARD_PASSCODE` | Optional. Turns on the [dashboard](#progress-dashboard) and is the passcode for it. |
+| `DASHBOARD_SECRET` | Optional. A long random value mixed into the sign-in cookie's key, so the cookie can't be used to guess the passcode offline. Changing it signs every browser out. |
+| `DASHBOARD_TARGET_RATE_MIN` / `_MAX` | Optional. Target weight loss in % of body weight per week. Defaults: `0.25` and `0.5`. |
 
 ## Upload format
 
@@ -169,7 +194,7 @@ The iPhone app sends this to `POST /api/ingest`:
 
 ## Privacy
 
-This server holds sensitive health data. Both endpoints require a key, and an endpoint whose key isn't set refuses every request. Keep the keys out of git (`.env` is ignored), and use different keys for the phone and the agent. Run your own copy: don't send your health data to a server someone else controls.
+This server holds sensitive health data. Both endpoints and the dashboard require a key or passcode, and an endpoint whose key isn't set refuses every request. Keep the keys out of git (`.env` is ignored), and use different keys for the phone and the agent. Run your own copy: don't send your health data to a server someone else controls.
 
 ## License
 
