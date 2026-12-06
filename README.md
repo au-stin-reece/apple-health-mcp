@@ -122,14 +122,14 @@ You need the Shortcuts app (built in) and Health. Both shortcuts keep the saved 
    - **Get Dates from Input** (the file), then **Get Time Between Dates**: from that date to **Current Date**, in **Hours**.
    - **If** the result **is less than** 14: **Stop This Shortcut**. (You already went to bed tonight. Getting up and plugging back in doesn't move your bedtime.)
 3. **Format Date**: **Current Date**, Date Format **Custom**, format `H` (the hour, 0 to 23). Then **Get Numbers from Input** on it. Call it *Hour*.
-4. **If** *Hour* **is greater than or equal to** 17, **Save File**. **Otherwise**, **If** *Hour* **is less than** 3, **Save File**. For both: save **Current Date**, formatted with **Format Date** as **ISO 8601** with time; turn **Ask Where to Save** off, set the path to `bedtime.txt`, and turn **Overwrite If File Exists** on. So only charging between 5 PM and 3 AM counts as going to bed.
+4. **If** *Hour* **is greater than or equal to** 18, **Save File**. **Otherwise**, **If** *Hour* **is less than** 3, **Save File**. For both: save **Current Date**, formatted with **Format Date** as **ISO 8601** with time; turn **Ask Where to Save** off, set the path to `bedtime.txt`, and turn **Overwrite If File Exists** on. So only charging between 6 PM and 3 AM counts as going to bed. (Earlier than 6 PM would be filed as a nap.)
 
 **Bed End**:
 
 1. **Get File** `bedtime.txt`, with **Error If Not Found** off. **If** it **does not have any value**: **Stop This Shortcut**.
 2. **Format Date**: **Current Date**, Custom format `Hmm` (4:30 AM is 430), then **Get Numbers from Input**. **If** it **is less than** 430: **Stop This Shortcut**. (Unplugging in the middle of the night doesn't end it.)
 3. **Get Dates from Input** (the file). Call it *Bedtime*. Then **Delete Files** `bedtime.txt` with **Confirm Before Deleting** off, so a night is only logged once.
-4. Check the bedtime was in the evening: **Format Date** *Bedtime* with Custom format `H`, **Get Numbers from Input**, and continue only if it's 17 or more, or less than 3 (the same two **If** blocks as Bed Start).
+4. Check the bedtime was in the evening: **Format Date** *Bedtime* with Custom format `H`, **Get Numbers from Input**, and continue only if it's 18 or more, or less than 3 (the same two **If** blocks as Bed Start).
 5. **Get Time Between Dates**: *Bedtime* to **Current Date**, in **Minutes**. **If** it **is between** 180 **and** 840 (3 to 14 hours):
    **Log Health Sample**: type **Sleep Analysis**, value **In Bed**, start date *Bedtime*, end date **Current Date**.
 

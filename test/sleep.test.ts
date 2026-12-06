@@ -102,6 +102,16 @@ describe("grouping sleep samples into nights", () => {
     );
     expect(nights.map((x) => x.date)).toEqual(["2026-11-24", "2026-11-25"]);
   });
+
+  it("6 PM is the earliest bedtime: a session starting at 5:59 PM is a nap, at 6 PM a night", () => {
+    const nap = groupNights([sample("in_bed", "11-24 17:59", "11-24 19:00")], NY);
+    expect(nap.nights).toEqual([]);
+    expect(nap.naps.map((x) => x.date)).toEqual(["2026-11-24"]);
+
+    const night = groupNights([sample("in_bed", "11-24 18:00", "11-25 06:00")], NY);
+    expect(night.naps).toEqual([]);
+    expect(night.nights.map((x) => x.date)).toEqual(["2026-11-25"]);
+  });
 });
 
 describe("sleep through upload and MCP", () => {
