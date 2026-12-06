@@ -26,38 +26,45 @@ describe("7-day rolling average", () => {
 });
 
 describe("weekly averages and rate of change", () => {
-  // Every day for two weeks: 100 last week, 99.6 this week.
+  // Every day for three weeks: 100, then 99.6, then 99.2 this week.
   const end = "2026-11-28";
-  const steady = series(
-    Array.from({ length: 14 }, (_, i): [string, number] => [addDays(end, -i), i < 7 ? 99.6 : 100]),
-  );
+  const steady = series(Array.from({ length: 21 }, (_, i): [string, number] => [addDays(end, -i), [99.2, 99.6, 100][Math.floor(i / 7)]!]));
 
   it("compares this week's average with last week's", () => {
     const { thisWeek, lastWeek } = compareWeeks(steady, end);
-    expect(thisWeek).toBeCloseTo(99.6, 10);
-    expect(lastWeek).toBe(100);
+    expect(thisWeek).toBeCloseTo(99.2, 10);
+    expect(lastWeek).toBeCloseTo(99.6, 10);
   });
 
-  it("gives the change as % of body weight per week", () => {
-    expect(weeklyRatePct(compareWeeks(steady, end))).toBeCloseTo(-0.4, 10);
+  it("gives the change as % of body weight per week, from 7-day averages two weeks apart", () => {
+    expect(weeklyRatePct(steady, end)).toBeCloseTo(-0.4, 10);
+    expect(weeklyRatePct(steady, end, 1)).toBeCloseTo(-0.4016, 4);
+  });
+
+  it("averages over missing days", () => {
+    const gappy = new Map([...steady].filter(([date]) => !["2026-11-27", "2026-11-20", "2026-11-12"].includes(date)));
+    expect(weeklyRatePct(gappy, end)).toBeCloseTo(-0.4, 10);
   });
 
   it("refuses to guess when a week has fewer than 3 weigh-ins", () => {
     const sparse = series([
       [end, 99],
       [addDays(end, -1), 99],
-      [addDays(end, -8), 100],
-      [addDays(end, -9), 100],
-      [addDays(end, -10), 100],
+      [addDays(end, -14), 100],
+      [addDays(end, -15), 100],
+      [addDays(end, -16), 100],
     ]);
-    const weeks = compareWeeks(sparse, end);
-    expect(weeks).toEqual({ thisWeek: null, lastWeek: 100 });
-    expect(weeklyRatePct(weeks)).toBeNull();
-    expect(classifyPace(weeklyRatePct(weeks), DEFAULT_TARGET)).toBe("not_enough_data");
+    expect(compareWeeks(sparse, end)).toEqual({ thisWeek: null, lastWeek: null });
+    expect(weeklyRatePct(sparse, end)).toBeNull();
+    expect(classifyPace(weeklyRatePct(sparse, end), DEFAULT_TARGET)).toBe("not_enough_data");
+    // One more weigh-in this week is enough.
+    sparse.set(addDays(end, -2), 99);
+    expect(weeklyRatePct(sparse, end)).toBeCloseTo(-0.5, 10);
   });
 
-  it("handles no data at all", () => {
-    expect(weeklyRatePct(compareWeeks(new Map(), end))).toBeNull();
+  it("handles no data and a single point", () => {
+    expect(weeklyRatePct(new Map(), end)).toBeNull();
+    expect(weeklyRatePct(series([[end, 80]]), end)).toBeNull();
   });
 });
 

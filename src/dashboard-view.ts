@@ -56,10 +56,10 @@ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-
 a{color:inherit}
 :focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:6px}
 .wrap{max-width:1180px;margin:0 auto;padding:20px 16px 48px}
-header.top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:28px}
+header.top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:28px}
 .brand{font-weight:700;font-size:17px;letter-spacing:-.01em}
-.meta{display:flex;align-items:baseline;gap:16px;color:var(--muted);font-size:14px}
-.linkbtn{font:inherit;color:var(--muted);background:none;border:0;padding:0;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.synced{color:var(--muted);font-size:14px;margin-top:2px}
+.linkbtn{font:inherit;font-size:14px;color:var(--muted);background:none;border:0;padding:0;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 h2{font-size:17px;font-weight:650;margin:0}
 .muted{color:var(--muted)}
 .hero{display:grid;gap:28px;margin-bottom:28px}
@@ -71,10 +71,11 @@ h2{font-size:17px;font-weight:650;margin:0}
 .gauge .track{position:relative;height:10px;border-radius:5px;background:var(--grid)}
 .gauge .band{position:absolute;top:0;bottom:0;background:var(--band);border-radius:5px}
 .gauge .mark{position:absolute;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:var(--panel);border:4px solid currentColor}
-.gauge .ends{display:flex;justify-content:space-between;font-size:13px;color:var(--faint);margin-top:8px}
-.gauge .bandlabel{position:absolute;top:16px;transform:translateX(-50%);font-size:13px;color:var(--muted);white-space:nowrap}
-.gauge .ticks{position:relative;height:22px}
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;align-self:start}
+.gauge .ends{position:relative;display:flex;justify-content:space-between;font-size:13px;color:var(--faint);margin-top:8px}
+.gauge .bandlabel{position:absolute;top:0;transform:translateX(-50%);color:var(--on);white-space:nowrap}
+.statgroup{align-self:start}
+.statgroup .caption{font-size:13px;color:var(--muted);margin:0 0 8px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .stat{background:var(--panel);padding:14px 14px 16px}
 .stat .label{font-size:13px;color:var(--muted)}
 .stat .value{font-size:26px;font-weight:650;letter-spacing:-.02em;margin-top:2px;white-space:nowrap}
@@ -97,9 +98,9 @@ h2{font-size:17px;font-weight:650;margin:0}
 .xaxis span{position:absolute;font-size:12px;color:var(--faint);transform:translateX(-50%);white-space:nowrap}
 .xaxis span:first-child{transform:none}.xaxis span:last-child{transform:translateX(-100%)}
 .empty{display:grid;place-items:center;text-align:center;height:190px;color:var(--muted);font-size:15px;padding:0 16px;border:1px dashed var(--line);border-radius:10px}
-.bars{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;align-items:end;height:150px}
+.bars{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;align-items:end;height:170px;padding-top:20px}
 .week{display:flex;gap:3px;align-items:flex-end;justify-content:center;height:100%}
-.bar{width:min(18px,40%);border-radius:4px 4px 1px 1px;position:relative;min-height:2px}
+.bar{width:min(22px,40%);border-radius:4px 4px 1px 1px;position:relative;min-height:2px}
 .bar span{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-size:11px;color:var(--muted);padding-bottom:2px}
 .bar.run{background:var(--run)}.bar.lift{background:var(--lift)}
 .weeklabels{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin-top:6px;font-size:12px;color:var(--faint);text-align:center}
@@ -175,13 +176,13 @@ ${error ? html`<p class="error" role="alert">${error}</p>` : ""}
 
 // ---- Charts ----
 
-// About `count` round numbers spanning [lo, hi].
+// About `count` round numbers covering [lo, hi], starting and ending on a tick.
 function niceTicks(lo: number, hi: number, count = 4): number[] {
   const raw = (hi - lo) / count;
   const mag = 10 ** Math.floor(Math.log10(raw));
   const step = ([1, 2, 2.5, 5, 10].find((m) => m * mag >= raw) ?? 10) * mag;
   const ticks: number[] = [];
-  for (let t = Math.ceil(lo / step) * step; t <= hi + 1e-9; t += step) ticks.push(Number(t.toFixed(6)));
+  for (let t = Math.floor(lo / step) * step; t < hi + step - 1e-9; t += step) ticks.push(Number(t.toFixed(6)));
   return ticks;
 }
 
@@ -195,12 +196,10 @@ function lineChart(s: ChartSeries, color: string, decimals: number, label: strin
   const all = [...s.points.map((p) => p.value), ...s.average.flatMap((a) => (a.value === null ? [] : [a.value]))];
   let lo = Math.min(...all);
   let hi = Math.max(...all);
-  const pad = Math.max((hi - lo) * 0.12, decimals === 0 ? 1 : 0.5);
-  lo -= pad;
-  hi += pad;
-  const ticks = niceTicks(lo, hi);
-  lo = Math.min(lo, ticks[0] ?? lo);
-  hi = Math.max(hi, ticks.at(-1) ?? hi);
+  const pad = Math.max((hi - lo) * 0.05, decimals === 0 ? 1 : 0.3);
+  const ticks = niceTicks(lo - pad, hi + pad);
+  lo = ticks[0]!;
+  hi = ticks.at(-1)!;
   const yPct = (v: number) => ((hi - v) / (hi - lo)) * 100;
   const X = (date: string) => ((xPct(date) / 100) * W).toFixed(1);
   const Y = (v: number) => ((yPct(v) / 100) * H).toFixed(2);
@@ -277,16 +276,15 @@ function gauge(m: DashboardModel): Html {
 <div class="band" style="left:${pct(0).toFixed(1)}%;width:2px;background:var(--line)"></div>
 <div class="mark" style="left:${pct(loss).toFixed(1)}%;color:${color}"></div>
 </div>
-<div class="ticks"><span class="bandlabel" style="left:${pct((m.target.min + m.target.max) / 2).toFixed(1)}%">target</span></div>
-<div class="ends"><span>Gaining</span><span>Losing faster</span></div>
+<div class="ends"><span>Gaining</span><span class="bandlabel" style="left:${pct((m.target.min + m.target.max) / 2).toFixed(1)}%">Target</span><span>Losing faster</span></div>
 </div>`;
 }
 
 // ---- Stats ----
 
 function stat(label: string, value: number | null, unit: string, decimals: number, previous: number | null, deltaUnit: string): Html {
-  if (value === null) return html`<div class="stat"><div class="label">${label}</div><div class="value muted">–</div><div class="delta">Not enough data</div></div>`;
-  const delta = previous === null ? "No data the week before" : `${signed(value - previous, decimals)}${deltaUnit} vs prior 7 days`;
+  if (value === null) return html`<div class="stat"><div class="label">${label}</div><div class="value muted">–</div><div class="delta">Too few readings</div></div>`;
+  const delta = previous === null ? "–" : `${signed(value - previous, decimals)}${deltaUnit}`;
   return html`<div class="stat"><div class="label">${label}</div><div class="value">${fmt(value, decimals)}<small>${unit}</small></div><div class="delta">${delta}</div></div>`;
 }
 
@@ -296,11 +294,14 @@ function activity(weeks: WeekOfWorkouts[]): Html {
   const max = Math.max(1, ...weeks.flatMap((w) => [w.runs.minutes, w.strength.minutes]));
   const h = (min: number) => (min / max) * 100;
   const now = weeks.at(-1);
+  const none = weeks.every((w) => w.runs.count + w.strength.count === 0);
   const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
   return html`<section class="panel wide">
 <header><h2>Workouts per week</h2>
 <div class="legend"><span><i class="key" style="background:var(--run)"></i>Runs</span><span><i class="key" style="background:var(--lift)"></i>Strength</span></div></header>
-<div class="bars" role="img" aria-label="Minutes of runs and strength training in each of the last ${weeks.length} weeks">
+${none
+  ? html`<div class="empty" style="height:150px"><p>No runs or strength workouts in the last ${weeks.length} weeks. Workouts recorded on Apple Watch or iPhone show up here after a sync.</p></div>`
+  : html`<div class="bars" role="img" aria-label="Minutes of runs and strength training in each of the last ${weeks.length} weeks">
 ${weeks.map(
   (w) => html`<div class="week" title="Week of ${shortDate(w.start)}">
 <div class="bar run" style="height:${h(w.runs.minutes).toFixed(1)}%"><span>${w.runs.count || ""}</span></div>
@@ -308,8 +309,8 @@ ${weeks.map(
 </div>`,
 )}
 </div>
-<div class="weeklabels" aria-hidden="true">${weeks.map((w, i) => html`<span>${i === weeks.length - 1 ? "This wk" : shortDate(w.start)}</span>`)}</div>
-${now ? html`<p class="weeksum">This week so far: ${plural(now.runs.count, "run")} (${now.runs.minutes} min) and ${plural(now.strength.count, "strength session")} (${now.strength.minutes} min). Bar height is minutes; the number on top is sessions.</p>` : ""}
+<div class="weeklabels" aria-hidden="true">${weeks.map((w, i) => html`<span>${i === weeks.length - 1 ? "This wk" : shortDate(w.start)}</span>`)}</div>`}
+${now && !none ? html`<p class="weeksum">This week so far: ${plural(now.runs.count, "run")} (${now.runs.minutes} min) and ${plural(now.strength.count, "strength session")} (${now.strength.minutes} min). Bar height is minutes; the number on top is sessions.</p>` : ""}
 </section>`;
 }
 
@@ -323,17 +324,19 @@ export function dashboardPage(m: DashboardModel): Html {
     "HealthBridge",
     html`<div class="wrap">
 <header class="top">
-<span class="brand">HealthBridge</span>
-<div class="meta"><span>${m.lastSync ? `Synced ${m.lastSync}` : "Never synced"}</span>
-<form method="post" action="/dashboard/logout"><button class="linkbtn" type="submit">Sign out</button></form></div>
+<div><div class="brand">HealthBridge</div><div class="synced">${m.lastSync ? `Synced ${m.lastSync}` : "Never synced"}</div></div>
+<form method="post" action="/dashboard/logout"><button class="linkbtn" type="submit">Sign out</button></form>
 </header>
 <div class="hero">
 ${verdict(m)}
-<div class="stats" aria-label="Last 7 days compared with the 7 days before">
-${stat("Weight, 7-day avg", m.weight.thisWeek, ` ${m.units.weight}`, 1, m.weight.lastWeek, ` ${m.units.weight}`)}
-${stat("Body fat, 7-day avg", m.bodyFat.thisWeek, "%", 1, m.bodyFat.lastWeek, " pts")}
+${m.hasAnyData ? html`<section class="statgroup">
+<p class="caption">7-day averages, and change from the week before</p>
+<div class="stats">
+${stat("Weight", m.weight.thisWeek, ` ${m.units.weight}`, 1, m.weight.lastWeek, ` ${m.units.weight}`)}
+${stat("Body fat", m.bodyFat.thisWeek, "%", 1, m.bodyFat.lastWeek, " pts")}
 ${stat("Steps a day", m.steps.thisWeek, "", 0, m.steps.lastWeek, "")}
 </div>
+</section>` : ""}
 </div>
 <nav class="range" aria-label="Chart range">${RANGES.map(rangeLink)}</nav>
 <div class="grid">
@@ -349,7 +352,7 @@ ${lineChart(m.bodyFat.chart, "var(--fat)", 1, `Body fat, ${rangeLabel}`, m.hasAn
 </section>
 ${activity(m.weeks)}
 </div>
-<p class="foot">7-day averages smooth out daily water swings. Pace compares the last 7 days with the 7 before.</p>
+<p class="foot">7-day averages smooth out daily water swings. Pace compares your latest 7-day average with the one two weeks earlier.</p>
 </div>`,
   );
 }

@@ -33,11 +33,15 @@ export function compareWeeks(values: Series, end: string, minCount = MIN_DAYS_PE
   };
 }
 
-// Change in % of body weight per week, from two consecutive 7-day averages.
-// Negative = losing. Null when either week has too few weigh-ins.
-export function weeklyRatePct({ thisWeek, lastWeek }: WeekCompare): number | null {
-  if (thisWeek === null || lastWeek === null || lastWeek === 0) return null;
-  return ((thisWeek - lastWeek) / lastWeek) * 100;
+// Change in % of body weight per week: the latest 7-day average against the
+// 7-day average `spanWeeks` earlier. Negative = losing. Null when either week
+// has too few weigh-ins. Two weeks apart (the default) halves the effect of
+// one noisy week, which matters when the target is a fraction of a percent.
+export function weeklyRatePct(values: Series, end: string, spanWeeks = 2, minCount = MIN_DAYS_PER_WEEK): number | null {
+  const now = windowAverage(values, addDays(end, -6), end, minCount);
+  const before = windowAverage(values, addDays(end, -6 - 7 * spanWeeks), addDays(end, -7 * spanWeeks), minCount);
+  if (now === null || before === null || before === 0) return null;
+  return ((now - before) / before) * 100 / spanWeeks;
 }
 
 // A target band for weight LOSS, in % of body weight per week (e.g. 0.25 to 0.5).

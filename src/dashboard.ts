@@ -48,8 +48,9 @@ export async function loadDashboard(db: Db, cfg: Config, opts: DashboardOptions,
   const weight = daily.get("weight") ?? new Map();
   const fat = daily.get("body_fat_percentage") ?? new Map();
   const weightWeeks = compareWeeks(weight, end);
-  const fatWeeks = compareWeeks(fat, end);
-  const ratePct = weeklyRatePct(weightWeeks);
+  // Scales often log body fat less often than weight, so 2 readings make a week.
+  const fatWeeks = compareWeeks(fat, end, 2);
+  const ratePct = weeklyRatePct(weight, end);
   // Today's steps are still counting, so steps use the 7 full days before today.
   const stepWeeks = compareWeeks(daily.get("steps") ?? new Map(), addDays(end, -1));
 

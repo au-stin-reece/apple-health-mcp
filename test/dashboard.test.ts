@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createApp } from "../src/routes.js";
 import { loadDashboardOptions } from "../src/dashboard-auth.js";
 import { seed } from "../src/seed.js";
+import { upsertDaily } from "../src/store.js";
 import { INGEST_TOKEN, MCP_TOKEN, NOW, config, memoryDb } from "./helpers.js";
 
 const PASSCODE = "correct horse 42";
@@ -153,6 +154,15 @@ describe("dashboard page", () => {
     expect(text).toMatch(/Synced .* at \d/);
     expect(text).toContain("<svg");
     expect(text).toContain('href="/dashboard?range=30d" aria-current="page"');
+  });
+
+  it("draws a single weigh-in without breaking the chart", async () => {
+    const s = await signedIn();
+    await upsertDaily(s.db, [{ date: "2026-11-24", metric: "weight", value: 80 }]);
+    const text = await s.page();
+    expect(text).toContain("Not enough weigh-ins yet");
+    expect(text).toContain("<svg");
+    expect(text).not.toMatch(/NaN|Infinity|undefined/);
   });
 
   it("is installable: manifest and icon need no sign-in", async () => {
