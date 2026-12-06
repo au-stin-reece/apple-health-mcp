@@ -190,6 +190,21 @@ describe("dashboard page", () => {
     expect(text).not.toMatch(/NaN|Infinity|undefined/);
   });
 
+  it("all time starts at the earliest night, even with sleep only or sleep before other data", async () => {
+    const s = await signedIn();
+    const night = (id: string, start: string, end: string) => ({ id, stage: "in_bed" as const, start, end, source: "Shortcuts" });
+    // Sleep only: Nov 1 and Nov 24 mornings (New York), no daily metrics.
+    await upsertSleepSamples(s.db, [
+      night("a", "2026-11-01T03:00:00Z", "2026-11-01T11:00:00Z"),
+      night("b", "2026-11-24T04:00:00Z", "2026-11-24T11:00:00Z"),
+    ]);
+    expect(await s.page("/dashboard?range=all")).toContain("2 of 25 nights logged");
+
+    // Daily metrics that start later don't clip the earlier night.
+    await upsertDaily(s.db, [{ date: "2026-11-20", metric: "weight", value: 80 }]);
+    expect(await s.page("/dashboard?range=all")).toContain("2 of 25 nights logged");
+  });
+
   it("is installable: manifest and icon need no sign-in", async () => {
     const s = await setup();
     const manifest = await (await s.view(undefined, "/dashboard/manifest.webmanifest")).json();

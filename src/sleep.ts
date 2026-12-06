@@ -204,6 +204,12 @@ export async function getNights(db: Db, start: string, end: string, timezone: st
   return { nights: nights.filter((n) => inRange(n.date)), naps: naps.filter((n) => inRange(n.date)) };
 }
 
+// The morning of the earliest night, or null with no sleep. (A nap first can make it a day early.)
+export async function firstNightDate(db: Db, timezone: string): Promise<string | null> {
+  const [row] = await db.query<{ first: unknown }>(`SELECT min(end_at) AS first FROM sleep_samples`);
+  return row?.first ? localDate(new Date(ms(iso(row.first)) + NIGHT_SHIFT), timezone) : null;
+}
+
 // ---- Shaping for the agent ----
 
 const hours = (minutes: number | null) => (minutes === null ? null : round(minutes / 60, 2));

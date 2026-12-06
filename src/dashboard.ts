@@ -16,7 +16,7 @@ import { type Series, classifyPace, compareWeeks, measureOf, nightlyHours, rolli
 import { type ChartSeries, type DashboardModel, RANGES, type Range, dashboardPage, lockPage, notEnabledPage } from "./dashboard-view.js";
 import { ICON_180, ICON_512 } from "./dashboard-icons.js";
 import { displayUnit, getMetric, toDisplay } from "./metrics.js";
-import { getNights, nightMinutes } from "./sleep.js";
+import { firstNightDate, getNights, nightMinutes } from "./sleep.js";
 import { getDaily, getWorkouts, syncStatus } from "./store.js";
 
 const WEEKS = 8;
@@ -24,7 +24,8 @@ const WEEKS = 8;
 export async function loadDashboard(db: Db, cfg: Config, opts: DashboardOptions, range: Range, now: Date): Promise<DashboardModel> {
   const end = today(cfg.timezone, now);
   const status = await syncStatus(db);
-  const start = range === "all" ? (status.first_day_with_data ?? end) : addDays(end, range === "30d" ? -29 : -89);
+  const firsts = range === "all" ? [status.first_day_with_data, await firstNightDate(db, cfg.timezone)].filter((d) => d !== null) : [];
+  const start = range === "all" ? (firsts.sort()[0] ?? end) : addDays(end, range === "30d" ? -29 : -89);
   // Two weeks back for the weekly comparison, plus 6 days before the chart for its first average.
   const from = addDays(start < addDays(end, -14) ? start : addDays(end, -14), -6);
   const [daily, workouts, { nights }] = await Promise.all([
