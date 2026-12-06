@@ -29,7 +29,7 @@ export function fakeData(endDate: string, days = 90, timezoneOffsetHours = -5): 
     const weekday = (new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7; // Monday = 0
     const isRunDay = weekday === 0 || weekday === 2 || weekday === 5;
     const isLiftDay = weekday === 1 || weekday === 3 || weekday === 4;
-    const steps = Math.max(1500, Math.round(8500 + (isRunDay ? 3000 : 0) + noise(5000)));
+    const steps = Math.min(12_000, Math.max(6000, Math.round(8200 + (isRunDay ? 2200 : 0) + noise(3000))));
     const push = (metric: string, value: number) => daily.push({ date, metric, value });
 
     push("steps", steps);
@@ -51,7 +51,7 @@ export function fakeData(endDate: string, days = 90, timezoneOffsetHours = -5): 
     push("resting_heart_rate", 60 - i * 0.03 + noise(4));
     push("heart_rate_variability", 52 + i * 0.05 + noise(15));
     if (i % 7 === 0) push("vo2_max", 44 + i * 0.02 + noise(0.6));
-    if (rand() < 0.8) push("weight", 88 - i * 0.04 + noise(1.0)); // ~0.6 lb/week down
+    if (rand() < 0.8) push("weight", 88 * (1 - i * 0.0005) + noise(1.0)); // ~0.35% of body weight a week down
     if (i % 3 === 0) push("body_fat_percentage", 22 - i * 0.015 + noise(0.6));
 
     // Workouts start at 7am (runs) or 6pm (lifting) local time.
@@ -94,9 +94,9 @@ export function fakeData(endDate: string, days = 90, timezoneOffsetHours = -5): 
   return { daily, workouts, deleted_workout_ids: [] };
 }
 
-export async function seed(db: Db, cfg: Config, now: Date = new Date()): Promise<void> {
+export async function seed(db: Db, cfg: Config, now: Date = new Date(), days = 90): Promise<void> {
   const end = today(cfg.timezone, now);
-  await ingest(db, fakeData(end));
+  await ingest(db, fakeData(end, days));
   const start = addDays(end, -60);
   const imperial = cfg.units === "imperial";
   const goals = [

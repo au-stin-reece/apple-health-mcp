@@ -33,7 +33,7 @@ async function memoryDb(): Promise<Db> {
 const fakeData = !process.env.DATABASE_URL && process.env.FAKE_DATA !== "0";
 const db = process.env.DATABASE_URL ? await neonDb(process.env.DATABASE_URL) : await memoryDb();
 await migrate(db);
-if (fakeData) await seed(db, config);
+if (fakeData) await seed(db, config, new Date(), 120);
 
 const dashboard = loadDashboardOptions();
 const app = createApp({ getDb: async () => db, config, ingestToken, mcpToken, dashboard });
@@ -49,7 +49,7 @@ const logged = async (req: Request) => {
 const server = serve({ fetch: logged, port }, () => {
   console.log(`health-bridge running at http://localhost:${port}`);
   console.log(
-    process.env.DATABASE_URL ? "Using DATABASE_URL" : fakeData ? "Using in-memory database with 90 days of FAKE data" : "Using an EMPTY in-memory database (lost when stopped)",
+    process.env.DATABASE_URL ? "Using DATABASE_URL" : fakeData ? "Using in-memory database with 120 days of FAKE data" : "Using an EMPTY in-memory database (lost when stopped)",
   );
   console.log(`  MCP endpoint:    http://localhost:${port}/api/mcp     (Authorization: Bearer ${mcpToken})`);
   console.log(`  Ingest endpoint: http://localhost:${port}/api/ingest  (Authorization: Bearer ${ingestToken})`);
