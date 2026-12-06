@@ -5,6 +5,7 @@ import type { Db } from "./db.js";
 import { addDays, daysInclusive, eachDay } from "./dates.js";
 import { METRICS, type MetricDef, displayUnit, distanceDisplay, getMetric, pace, round, toDisplay } from "./metrics.js";
 import { type Workout, getDaily, getWorkouts } from "./store.js";
+import { rollingAverage } from "./dashboard-stats.js";
 
 export interface MetricSummary {
   metric: string;
@@ -146,12 +147,12 @@ export async function metricTrend(db: Db, cfg: Config, metricKey: string, start:
   const values = (await getDaily(db, addDays(start, -6), end, [metricKey])).get(metricKey) ?? new Map<string, number>();
   const days = eachDay(start, end);
   const series = days.map((date) => {
-    const window = eachDay(addDays(date, -6), date).map((d) => values.get(d)).filter((v): v is number => v !== undefined);
     const v = values.get(date);
+    const avg = rollingAverage(values, date);
     return {
       date,
       value: v === undefined ? null : toDisplay(def, v, cfg.units),
-      rolling_7d_avg: window.length ? toDisplay(def, window.reduce((a, b) => a + b, 0) / window.length, cfg.units) : null,
+      rolling_7d_avg: avg === null ? null : toDisplay(def, avg, cfg.units),
     };
   });
   const points = days.flatMap((d, i) => (values.has(d) ? [{ x: i, y: values.get(d)! * def.display[cfg.units].factor }] : []));
